@@ -1,4 +1,4 @@
-import { readFile, sendKeys } from '@web/test-runner-commands';
+import { readFile, sendKeys, setViewport } from '@web/test-runner-commands';
 import { expect } from '@esm-bundle/chai';
 import sinon from 'sinon';
 import { setLibs } from '../../../eds/scripts/utils.js';
@@ -132,13 +132,49 @@ describe('feedback block', () => {
 
       const dialog = document.querySelector('.feedback-dialog');
       expect(dialog).to.exist;
+      expect(dialog).to.be.instanceOf(HTMLDialogElement);
+      expect(dialog.matches(':modal')).to.be.true;
       expect(dialog.getAttribute('role')).to.equal('dialog');
       expect(document.getElementById(dialog.getAttribute('aria-labelledby')).textContent).to.equal('Rate this page');
       expect(document.getElementById(dialog.getAttribute('aria-describedby')).textContent).to.equal(
         document.querySelector('.feedback-description').textContent,
       );
-      expect(document.activeElement).to.equal(dialog);
+      expect(document.activeElement).to.equal(dialog.querySelector('.feedback-title'));
       expect(stickyButton.getAttribute('aria-haspopup')).to.equal('dialog');
+    });
+
+    it('should keep keyboard navigation inside the modal without consuming VoiceOver arrow keys', async () => {
+      const { default: init } = await import('../../../eds/blocks/feedback/feedback.js');
+      await init(document.querySelector('.feedback'));
+      const stickyButton = document.querySelector('.sticky-feedback-button');
+      await openDialog(stickyButton);
+      const dialog = document.querySelector('.feedback-dialog');
+      const emailField = dialog.querySelector('#feedback-email');
+      const cancelButton = dialog.querySelector('.secondary-cta');
+
+      const nextElement = new KeyboardEvent('keydown', {
+        key: 'ArrowRight', ctrlKey: true, altKey: true, bubbles: true, cancelable: true, composed: true,
+      });
+      emailField.dispatchEvent(nextElement);
+      expect(nextElement.defaultPrevented).to.be.false;
+
+      await sendKeys({ press: 'Tab' });
+      expect(document.activeElement).to.equal(emailField);
+      for (const star of dialog.querySelectorAll('sp-action-button')) {
+        await sendKeys({ press: 'Tab' });
+        expect(document.activeElement).to.equal(star);
+      }
+      await sendKeys({ press: 'Tab' });
+      expect(document.activeElement).to.equal(dialog.querySelector('#feedback-comment'));
+      await sendKeys({ press: 'Tab' });
+      expect(document.activeElement).to.equal(cancelButton);
+      await sendKeys({ press: 'Tab' });
+      expect(document.activeElement).to.not.equal(stickyButton);
+
+      cancelButton.focus();
+      await sendKeys({ press: 'Enter' });
+      expect(document.querySelector('.feedback-dialog')).to.not.exist;
+      expect(document.activeElement).to.equal(stickyButton);
     });
 
     it('should show email field when user is not signed in', async () => {
@@ -209,7 +245,7 @@ describe('feedback block', () => {
 
       await sendKeys({ press: 'Enter' });
       await waitForDialogUpdates();
-      expect(document.activeElement).to.equal(document.querySelector('.feedback-dialog'));
+      expect(document.activeElement).to.equal(document.querySelector('.feedback-title'));
       expect(document.querySelectorAll('sp-action-button[selected]').length).to.equal(3);
       expect(document.querySelector('#feedback-comment').value).to.equal('Keep this feedback');
     });
@@ -396,7 +432,7 @@ describe('feedback block', () => {
 
       const dialog = document.querySelector('.feedback-dialog');
       expect(dialog).to.exist;
-      expect(document.activeElement).to.equal(dialog);
+      expect(document.activeElement).to.equal(dialog.querySelector('.feedback-title'));
     });
 
     it('should auto-hide success toast after 5 seconds', async () => {
@@ -618,7 +654,7 @@ describe('feedback block', () => {
 
       const dialog = document.querySelector('.feedback-dialog');
       expect(dialog).to.exist;
-      expect(document.activeElement).to.equal(dialog);
+      expect(document.activeElement).to.equal(dialog.querySelector('.feedback-title'));
 
       const newUrl = replaceStateSpy.firstCall.args[2];
       expect(newUrl).to.not.include('feedback');

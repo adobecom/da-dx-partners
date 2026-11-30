@@ -18,12 +18,12 @@ function validateEmailField(emailField) {
 async function renderDialog(feedbackButton, formDefinitionUrl, config) {
   const isSignedIn = partnerIsSignedIn();
   feedbackButton.classList.add('hidden');
-  const feedbackDialog = document.createElement('div');
+  const feedbackDialog = document.createElement('dialog');
   feedbackDialog.className = 'feedback-dialog';
   feedbackDialog.setAttribute('role', 'dialog');
+  feedbackDialog.setAttribute('aria-modal', 'true');
   feedbackDialog.setAttribute('aria-labelledby', 'feedback-title');
   feedbackDialog.setAttribute('aria-describedby', 'feedback-description');
-  feedbackDialog.setAttribute('tabindex', '-1');
   feedbackDialog.setAttribute('daa-lh', 'Feedback Dialog');
   const dialogBody = document.createElement('div');
   dialogBody.className = 'feedback-dialog-body';
@@ -31,6 +31,8 @@ async function renderDialog(feedbackButton, formDefinitionUrl, config) {
   title.id = 'feedback-title';
   title.className = 'feedback-title';
   title.textContent = config.dialogTitle;
+  title.setAttribute('tabindex', '-1');
+  title.setAttribute('autofocus', '');
   const divider = document.createElement('hr');
 
   const description = document.createElement('span');
@@ -278,7 +280,8 @@ async function renderDialog(feedbackButton, formDefinitionUrl, config) {
   feedbackDialog.appendChild(dialogBody);
   feedbackDialog.appendChild(buttonsContainer);
   document.body.appendChild(feedbackDialog);
-  feedbackDialog.focus();
+  feedbackDialog.showModal();
+  title.focus();
 }
 
 export default async function init(el) {
