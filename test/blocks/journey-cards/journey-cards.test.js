@@ -2,7 +2,6 @@ import { expect } from '@esm-bundle/chai';
 import sinon from 'sinon';
 import { setLibs } from '../../../eds/scripts/utils.js';
 import {
-  buildCompletedJourneyCardState,
   getCompletedJourneyCardIds,
   getCurrentJourneyCompletedCards,
   getCurrentJourneyToDoCards,
@@ -103,11 +102,6 @@ describe('tiles block logic', () => {
     expect(cards).to.deep.equal([{ id: 1, title: 'First' }]);
   });
 
-  it('coerces DOM card ids to numbers when updating journey state', () => {
-    expect(buildCompletedJourneyCardState('3', [1, 2], 'complete')).to.deep.equal([1, 2, 3]);
-    expect(buildCompletedJourneyCardState('2', [1, 2, 3], 'remove')).to.deep.equal([1, 3]);
-  });
-
   it('builds the correct segment from partner cookies', () => {
     document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { level: 'gold', primarybusiness: 'dxp', accesstype: 'user' } }))}; Path=/`;
     expect(getTilesSegment()).to.equal('user-dxp');
@@ -115,23 +109,15 @@ describe('tiles block logic', () => {
 
   it('submits card state updates with a numeric card id and creates firstAction when needed', async () => {
     const updateState = sinon.stub().resolves({ success: true });
-    const result = await handleUserAction('7', 'complete', {
-      getCompletedCardIds: () => [1, 2],
-      buildState: (cardId, completedCardIds, action) => {
-        expect(Number(cardId)).to.equal(7);
-        expect(completedCardIds).to.deep.equal([1, 2]);
-        expect(action).to.equal('complete');
-        return [1, 2, 7];
-      },
+    const result = await handleUserAction(7, 'complete', {
       hasFirstAction: () => false,
       updateState,
     });
 
     expect(result).to.be.true;
     expect(updateState.calledOnce).to.be.true;
-    expect(updateState.firstCall.args[0].completedCards).to.deep.equal([1, 2, 7]);
-    expect(updateState.firstCall.args[0].firstAction).to.be.a('number');
-    expect(updateState.firstCall.args[0].lastAction).to.be.a('number');
+    expect(updateState.firstCall.args[0]).equals('cardCompleted');
+    expect(updateState.firstCall.args[1].cards[0]).equals(7);
   });
 
   it('renders the journey-cards component with the computed visible cards', async () => {

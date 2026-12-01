@@ -56,12 +56,8 @@ async function callStateManagement(action, stateUpdates) {
   }
 }
 
-export function updatePartnerUserState(stateUpdates) {
-  return callStateManagement('updatePartnerUserState', stateUpdates);
-}
-
-export function updatePartnerAccountState(stateUpdates) {
-  return callStateManagement('updatePartnerAccountState', stateUpdates);
+export function updateDxpState(action, stateUpdates) {
+  return callStateManagement(action, stateUpdates);
 }
 
 export function refreshPartnerAccountState() {

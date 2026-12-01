@@ -92,24 +92,3 @@ export function getCurrentJourneyToDoCards({
 
   return [...visibleCards, ...completedFallbackCards].slice(0, maxCards);
 }
-
-export function buildCompletedJourneyCardState(
-  cardId,
-  completedCardIds,
-  action,
-) {
-  const normalizedCardId = Number(cardId);
-  if (!Number.isInteger(normalizedCardId)) {
-    throw new Error(`Invalid journey card id provided: ${cardId}`);
-  }
-
-  const completedCardIdsSet = new Set(completedCardIds);
-
-  if (action === 'complete') {
-    completedCardIdsSet.add(normalizedCardId);
-    return [...completedCardIdsSet];
-  }
-
-  completedCardIdsSet.delete(normalizedCardId);
-  return [...completedCardIdsSet];
-}

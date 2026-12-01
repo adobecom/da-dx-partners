@@ -1,5 +1,4 @@
 import {
-  buildCompletedJourneyCardState,
   getCompletedJourneyCardIds,
   getCurrentJourneyCompletedCards,
   getCurrentJourneyToDoCards,
@@ -10,13 +9,12 @@ import {
 import {
   getLibs,
   getPartnerCookieValue,
-  hasPartnerUserStateProperty,
   partnerCookieContainsValue,
 } from '../../scripts/utils.js';
 import { DX_ACCESS_TYPE, DX_PROGRAM_TYPE } from '../utils/dxConstants.js';
 import JourneyCards from './JourneyCards.js';
 import { getConfig, localizationPromises, populateLocalizedTextFromListItems } from '../utils/utils.js';
-import { updatePartnerUserState } from '../../scripts/partnerStateUtils.js';
+import { updateDxpState } from '../../scripts/partnerStateUtils.js';
 
 const miloLibs = getLibs();
 const localizedText = {
@@ -44,29 +42,12 @@ export function getTilesSegment() {
 }
 
 export async function handleUserAction(cardId, action, deps = {}) {
-  const {
-    getCompletedCardIds = getCompletedJourneyCardIds,
-    buildState = buildCompletedJourneyCardState,
-    hasFirstAction = hasPartnerUserStateProperty,
-    updateState = updatePartnerUserState,
-  } = deps;
+  const { updateState = updateDxpState } = deps;
 
-  const completedCardIds = getCompletedCardIds();
-  const nextCompletedCardIds = buildState(
-    cardId,
-    completedCardIds,
-    action,
-  );
-  // on first user action (if there is no firstAction in the state) set the date
-  const firstUserAction = !hasFirstAction('firstAction');
-  const stateUpdates = { completedCards: nextCompletedCardIds };
-  const now = Date.now();
-  if (firstUserAction) {
-    stateUpdates.firstAction = now;
-  }
-  stateUpdates.lastAction = now;
+  const stateUpdates = { cards: [cardId] };
+  const actionType = action === 'complete' ? 'cardCompleted' : 'cardUndo';
   try {
-    const result = await updateState(stateUpdates);
+    const result = await updateState(actionType, stateUpdates);
     if (!result?.success) return false;
   } catch (error) {
     return false;
