@@ -658,15 +658,15 @@ test.describe('Validate Partner Directory pages', () => {
 
       await card.waitFor({ state: 'visible', timeout: 30000 });
       await expect(previewLink).toHaveCount(1);
-      await expect(previewLink).toHaveAttribute('href', expect.stringContaining(data.previewURL));
+      await expect(previewLink).toHaveAttribute('href', expect.stringContaining(data.assetURL));
 
       const [newPage] = await Promise.all([
         page.context().waitForEvent('page', { timeout: 60000 }),
         previewLink.click(),
       ]);
 
-      await newPage.waitForURL(new RegExp(`${data.expectedURL}#?$`), { timeout: 60000 });
-      await expect(newPage).toHaveURL(new RegExp(`${data.expectedURL}#?$`));
+      await newPage.waitForURL(new RegExp(`${data.assetURL}#?$`), { timeout: 60000 });
+      await expect(newPage).toHaveURL(new RegExp(`${data.assetURL}#?$`));
     });
   });
   test(`${features[26].name},${features[26].tags}`, async ({ page, baseURL, context }) => {

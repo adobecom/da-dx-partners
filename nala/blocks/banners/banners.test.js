@@ -124,6 +124,10 @@ test.describe('Validate banners block', () => {
       const href = await bannersPage.completeComplianceButton.getAttribute('href');
       expect(href).toContain(data.completeComplianceButtonLink);
     });
+
+    await test.step('Verify expiry days is a whole number', async () => {
+      await bannersPage.verifyExpiryDaysIsWholeNumber(data.partnerData.daysToComplianceExpiry);
+    });
   });
 
   test(`${features[1].name},${features[1].tags}`, async ({ page, baseURL, context }) => {
@@ -182,6 +186,10 @@ test.describe('Validate banners block', () => {
           && globalSectionNumber !== null
           && globalSectionNumber > bctqSectionNumber;
       }, { timeout: 30000 }).toBe(true);
+    });
+
+    await test.step('Verify expiry days is a whole number', async () => {
+      await bannersPage.verifyExpiryDaysIsWholeNumber(data.partnerData.daysToComplianceExpiry);
     });
   });
 

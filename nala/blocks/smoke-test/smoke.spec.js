@@ -271,9 +271,8 @@ export default {
       data: {
         partnerLevel: 'dxp-platinum:',
         searchKeyword: 'Webinar Recording: LLM Optimizer and Sites Optimizer',
-        title: 'Webinar Recording: LLM Optimizer Technical Enablement',
-        previewURL: '/digitalexperience/preview/netstorage-assets/restricted/we/webinar-recording-llm-site-optimizer.mp4.html',
-        expectedURL: '/digitalexperience/preview/netstorage-assets/restricted/we/webinar-recording-llm-optimizer-technical-enablement.mp4.html',
+        title: 'Webinar Recording: LLM Optimizer and Sites Optimizer',
+        assetURL: '/digitalexperience/preview/netstorage-assets/restricted/we/webinar-recording-llm-site-optimizer.mp4.html',
       },
     },
     {
