@@ -68,7 +68,7 @@ async function showDoubleBookingToast() {
 async function updateCalendlyState(eventId) {
   const result = await updateDxpState('bookCalendly', { calendly: eventId });
 
-  if (result.status === 200) return;
+  if (result.success === 200) return;
 
   if (result.status === 400
       && (result.errorText === 'Calendly already booked' || hasCalendlyBooked())) {
