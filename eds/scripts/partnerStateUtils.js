@@ -43,7 +43,7 @@ async function callStateManagement(action, stateUpdates) {
       // eslint-disable-next-line no-console
       console.error(`Partner state update failed, status: ${response.status}`);
       if (response.status === 400 || response.status === 409) {
-        return { status: response.status, errorText: getErrorText(body) };
+        return { success: false, status: response.status, errorText: getErrorText(body) };
       }
       return { success: false, status: response.status, body };
     }

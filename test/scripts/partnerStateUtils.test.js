@@ -58,7 +58,7 @@ describe('partnerStateUtils', () => {
 
     const result = await updateDxpState('bookCalendly', { calendly: 'event-id' });
 
-    expect(result).to.deep.equal({ status: 400, errorText: 'Calendly already booked' });
+    expect(result).to.deep.equal({ success: false, status: 400, errorText: 'Calendly already booked' });
     expect(fetchStub.calledOnce).to.equal(true);
   });
 });
