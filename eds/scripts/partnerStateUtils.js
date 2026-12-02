@@ -34,7 +34,7 @@ async function callStateManagement(action, stateUpdates) {
     await new Promise((resolve, reject) => {
       invokeAfterImsIsReady(resolve).catch(reject);
     });
-
+    //
     const imsToken = window.adobeIMS?.getAccessToken?.()?.token;
     if (!imsToken) throw new Error('Partner state update requires an IMS access token');
 
@@ -73,4 +73,7 @@ export function updateDxpState(action, stateUpdates) {
 
 export function refreshPartnerAccountState() {
   return callStateManagement('refreshPartnerAccountState');
+}
+export function refreshPartnerUserState() {
+  return callStateManagement('refreshPartnerUserState');
 }

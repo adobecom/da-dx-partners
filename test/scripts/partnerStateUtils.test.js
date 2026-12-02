@@ -1,7 +1,7 @@
 import { expect } from '@esm-bundle/chai';
 import sinon from 'sinon';
 import { setLibs } from '../../eds/scripts/utils.js';
-import { updateDxpState, refreshPartnerAccountState } from '../../eds/scripts/partnerStateUtils.js';
+import { updateDxpState, refreshPartnerAccountState, refreshPartnerUserState } from '../../eds/scripts/partnerStateUtils.js';
 
 const { getConfig, setConfig, updateConfig } = await import(`${setLibs('/libs')}/utils/utils.js`);
 
@@ -49,6 +49,16 @@ describe('partnerStateUtils', () => {
 
     expect(result.body).to.deep.equal({ refreshed: true });
     expect(fetchStub.firstCall.args[1].headers.Authorization).to.equal('test-ims-token');
+  });
+
+  it('refreshes partner user state through the same authorized request helper', async () => {
+    const fetchStub = sinon.stub(window, 'fetch').resolves(new Response(JSON.stringify('User state refreshed'), { status: 200 }));
+
+    const result = await refreshPartnerUserState();
+
+    expect(result.success).to.be.true;
+    expect(fetchStub.firstCall.args[1].headers.Authorization).to.equal('test-ims-token');
+    expect(JSON.parse(fetchStub.firstCall.args[1].body).action).to.equal('refreshPartnerUserState');
   });
 
   it('keeps the request pending until IMS is ready and reads the token at that time', async () => {
