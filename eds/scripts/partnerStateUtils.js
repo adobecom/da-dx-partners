@@ -2,6 +2,7 @@ import { getRuntimeActionUrl } from '../blocks/utils/utils.js';
 import {
   getCurrentProgramType,
   getPartnerCookieValue,
+  invokeAfterImsIsReady,
 } from './utils.js';
 import { RT_DXP_STATE_MANAGEMENT_PATH } from '../blocks/utils/dxConstants.js';
 
@@ -30,10 +31,20 @@ function buildStateManagementBody(action, stateUpdates) {
 
 async function callStateManagement(action, stateUpdates) {
   try {
+    await new Promise((resolve, reject) => {
+      invokeAfterImsIsReady(resolve).catch(reject);
+    });
+
+    const imsToken = window.adobeIMS?.getAccessToken?.()?.token;
+    if (!imsToken) throw new Error('Partner state update requires an IMS access token');
+
     const url = getRuntimeActionUrl(RT_DXP_STATE_MANAGEMENT_PATH);
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: imsToken,
+      },
       body: JSON.stringify(buildStateManagementBody(action, stateUpdates)),
     });
 
