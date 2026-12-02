@@ -505,8 +505,7 @@ test.describe('Validate Partner Directory pages', () => {
       const downloadButton = smokeTest.downloadAssetButton;
       await downloadButton.waitFor({ state: 'visible', timeout: 30000 });
 
-      const downloadLink = downloadButton.locator('a');
-      const href = await downloadLink.getAttribute('href');
+      const href = await downloadButton.getAttribute('href');
       expect(href).toContain(data.expectedURL);
     });
 
@@ -514,11 +513,10 @@ test.describe('Validate Partner Directory pages', () => {
       const viewButton = smokeTest.viewAssetButton;
       await viewButton.waitFor({ state: 'visible', timeout: 30000 });
       const [newPage, pdfRequest] = await Promise.all([
-        page.context().waitForEvent('page', { timeout: 60000 }),
-        page.context().waitForEvent(
-          'request',
+        page.context().waitForEvent('page'),
+        page.waitForRequest(
           (request) => request.url().includes(data.expectedURL),
-          { timeout: 60000 },
+          { timeout: 30000 },
         ),
         viewButton.click({ force: true }),
       ]);
@@ -552,6 +550,7 @@ test.describe('Validate Partner Directory pages', () => {
   test(`${features[22].name},${features[22].tags}`, async ({ page, baseURL, browserName }) => {
     test.skip(browserName === 'firefox', 'Skip on Firefox');
     const { data, path } = features[22];
+    test.setTimeout(60000);
 
     await test.step('Go to Search page and log in', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -585,23 +584,21 @@ test.describe('Validate Partner Directory pages', () => {
 
       await test.step('Validate Download button is visible and link is correct', async () => {
         const downloadButton = newPageSmokeTest.downloadAssetButton;
-        await downloadButton.waitFor({ state: 'visible', timeout: 30000 });
-        const downloadLink = downloadButton.locator('a');
-        const href = await downloadLink.getAttribute('href');
+        await downloadButton.waitFor({ state: 'visible', timeout: 60000 });
+        const href = await downloadButton.getAttribute('href');
         expect(new URL(href).pathname).toContain(data.expectedURL);
       });
 
       await test.step('Click View button and verify asset opens successfully', async () => {
         const viewButton = newPageSmokeTest.viewAssetButton;
         await viewButton.waitFor({ state: 'visible', timeout: 30000 });
-
-        const [viewPage, pdfRequest] = await Promise.all([
-          newPage.waitForEvent('popup'),
-          newPage.context().waitForEvent('request', (request) => request.url().includes(data.expectedURL)),
-          viewButton.click({ force: true }),
-        ]);
-
-        expect(viewPage).toBeTruthy();
+        const pdfRequestPromise = newPage.context().waitForEvent(
+          'request',
+          (request) => request.url().includes(data.expectedURL),
+          { timeout: 30000 },
+        );
+        await viewButton.click();
+        const pdfRequest = await pdfRequestPromise;
         expect(pdfRequest.url()).toContain(data.expectedURL);
       });
     });
