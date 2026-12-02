@@ -1,6 +1,5 @@
 import { getLibs } from '../../scripts/utils.js';
 import { getUpdatedHref } from '../../scripts/rewriteLinks.js';
-import '../../components/LoadingSpinner.js';
 
 const miloLibs = getLibs();
 const { html, LitElement, repeat } = await import(`${miloLibs}/deps/lit-all.min.js`);
@@ -43,6 +42,7 @@ export default class JourneyCards extends LitElement {
   }
 
   willUpdate(changedProperties) {
+    if (this.tab === 1 && this.completedCardCount === 0) this.tab = 0;
     if (changedProperties.has('cardDataPromise')) {
       this.loading = !!this.cardDataPromise;
       this.loadError = false;
@@ -94,7 +94,12 @@ export default class JourneyCards extends LitElement {
     this.cardStates = nextStates;
   }
 
+  get completedCardCount() {
+    return this.completedCards.filter((card) => !card.neverCompletesCard).length;
+  }
+
   setTab(number) {
+    if (number === 1 && this.completedCardCount === 0) return;
     this.tab = number;
   }
 
@@ -229,8 +234,8 @@ export default class JourneyCards extends LitElement {
             <sp-button-group size="l">
               <sp-button daa-ll="Journey tab | to do"  variant="${this.tab === 0 ? 'primary' : 'secondary'}" size="l" class="journey-board-tab-btn" @click="${() => this.setTab(0)}" aria-label="${this.blockData.localizedText['{{to-do}}']}">
                 ${this.blockData.localizedText['{{to-do}}']}</sp-button>
-              <sp-button daa-ll="Journey tab | completed" variant="${this.tab === 1 ? 'primary' : 'secondary'}" size="l" class="journey-board-tab-btn" @click="${() => this.setTab(1)}" aria-label="${this.blockData.localizedText['{{completed}}']}">
-                ${this.blockData.localizedText['{{completed}}']} (${this.completedCards.filter((card) => !card.neverCompletesCard).length})</sp-button>
+              <sp-button daa-ll="Journey tab | completed" variant="${this.tab === 1 ? 'primary' : 'secondary'}" size="l" class="journey-board-tab-btn" ?disabled="${this.completedCardCount === 0}" aria-disabled="${this.completedCardCount === 0}" @click="${() => this.setTab(1)}" aria-label="${this.blockData.localizedText['{{completed}}']}">
+                ${this.blockData.localizedText['{{completed}}']} (${this.completedCardCount})</sp-button>
             </sp-button-group>
           </sp-theme>
         </div>
@@ -241,19 +246,30 @@ export default class JourneyCards extends LitElement {
     if (this.loading) {
       return html`
         <div class="journey-board-status" role="status" aria-live="polite" aria-busy="true">
-          <loading-spinner text="${this.blockData.localizedText[
+          <div class="journey-loader" aria-hidden="true">
+            <span class="journey-loader-step"></span>
+            <span class="journey-loader-step"></span>
+            <span class="journey-loader-step"></span>
+          </div>
+          <p class="journey-loading-text">${this.blockData.localizedText[
     this.toDoCards.length || this.completedCards.length
       ? '{{refreshing-cards}}' : '{{loading-cards}}'
-  ]}"></loading-spinner>
+  ]}</p>
         </div>
       `;
     }
     if (this.loadError) {
       return html`
         <div class="journey-board-status">
-          <p role="alert">${this.blockData.localizedText['{{cards-load-error}}']}</p>
-          <button class="con-button journey-board-refresh" type="button" @click="${this.refreshCards}">
-            ${this.blockData.localizedText['{{refresh-cards}}']}
+          <div role="alert">
+            <h3 class="heading-l">${this.blockData.localizedText['{{cards-load-error-title}}']}</h3>
+            <p class="body-s">${this.blockData.localizedText['{{cards-load-error}}']}</p>
+          </div>
+          <button class="con-button outline fill journey-board-refresh" type="button" @click="${this.refreshCards}">
+            <span class="btn-content">
+              ${this.blockData.localizedText['{{refresh-cards}}']}
+              <img class="journey-card-btn-icon open-task-icon" src="/eds/img/icons/open-task-arrow.svg" alt="" aria-hidden="true" width="14" height="14" />
+            </span>
           </button>
         </div>
       `;

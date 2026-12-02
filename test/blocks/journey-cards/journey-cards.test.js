@@ -173,13 +173,13 @@ describe('tiles block logic', () => {
     const app = document.querySelector('journey-cards');
     await app.updateComplete;
 
-    expect(app.querySelector('loading-spinner')).to.exist;
+    expect(app.querySelector('.journey-loader')).to.exist;
     expect(refreshState.calledOnce).to.be.true;
     expect(getCompletedCardIds.called).to.be.false;
     expect(getVisibleCards.called).to.be.false;
     expect(app.toDoCards).to.deep.equal([]);
     expect(app.completedCards).to.deep.equal([]);
-    expect(app.querySelector('loading-spinner').getAttribute('text')).to.equal('Loading cards');
+    expect(app.querySelector('.journey-loading-text').textContent).to.equal('Preparing your journey...');
     expect(app.querySelector('.journey-tabs')).to.equal(null);
     expect(app.querySelector('.journey-board')).to.equal(null);
 
@@ -196,7 +196,7 @@ describe('tiles block logic', () => {
     expect(data.completedCards.map((card) => card.id)).to.deep.equal([1]);
     expect(data.todoCards.some((card) => card.id === 1)).to.be.false;
     expect(data.todoCards.some((card) => card.id === 2)).to.be.true;
-    expect(app.querySelector('loading-spinner')).to.equal(null);
+    expect(app.querySelector('.journey-loader')).to.equal(null);
     expect(app.querySelector('.journey-card')).to.exist;
     expect(app.querySelector('.journey-board-status')).to.equal(null);
   });
@@ -224,7 +224,7 @@ describe('tiles block logic', () => {
     expect(getVisibleCards.called).to.be.false;
     expect(errorLog.calledOnce).to.be.true;
     expect(app.querySelector('[role="alert"]')).to.exist;
-    expect(app.querySelector('loading-spinner')).to.equal(null);
+    expect(app.querySelector('.journey-loader')).to.equal(null);
     expect(app.querySelector('.journey-board')).to.equal(null);
     expect(app.querySelector('.journey-tabs')).to.equal(null);
   });

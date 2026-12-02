@@ -75,22 +75,21 @@ export default async function init(el, deps = {}) {
     '{{mark-complete}}': 'Mark complete',
     '{{undo}}': 'Undo',
     '{{revisit-task}}': 'Revisit task',
-    '{{loading-cards}}': 'Loading cards',
-    '{{refreshing-cards}}': 'Refreshing cards',
+    '{{loading-cards}}': 'Preparing your journey...',
+    '{{refreshing-cards}}': 'Refreshing your journey...',
     '{{refresh-cards}}': 'Refresh to continue',
-    '{{cards-load-error}}': "We couldn't confirm your latest card state.",
+    '{{cards-load-error-title}}': 'Let’s refresh your journey',
+    '{{cards-load-error}}': "We couldn't confirm your latest journey state.",
   };
 
   // eslint-disable-next-line max-len
   // we do not use localizationPromises since we dont have placeholder values and it would fall back to lower cased key
   // so keep it as is for now and if localization needed include it in block deps promises
   populateLocalizedTextFromListItems(el, localizedText);
-  const { loadStyle } = await import(`${miloLibs}/utils/utils.js`);
   const blockDeps = await Promise.all([
     import(`${miloLibs}/features/spectrum-web-components/dist/theme.js`),
     import(`${miloLibs}/features/spectrum-web-components/dist/button.js`),
     import(`${miloLibs}/features/spectrum-web-components/dist/button-group.js`),
-    loadStyle('/eds/components/LoadingSpinner.css'),
   ]);
   const blockData = { localizedText };
   const app = document.createElement('journey-cards');
