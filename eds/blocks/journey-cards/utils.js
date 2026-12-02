@@ -57,7 +57,24 @@ export function getCurrentJourneyCompletedCards({
   });
   return completedCardsDetails;
 }
+function getOptionalBranchIds(path) {
+  const seenConditions = new Set();
+  const optionalBranchIds = new Set();
 
+  path.forEach((card) => {
+    if (card.condition == null) return;
+
+    const conditionId = Number(card.condition);
+
+    if (seenConditions.has(conditionId)) {
+      optionalBranchIds.add(card.id);
+    }
+
+    seenConditions.add(conditionId);
+  });
+
+  return optionalBranchIds;
+}
 export function getCurrentJourneyToDoCards({
   segment,
   completedCardIds,
@@ -67,7 +84,9 @@ export function getCurrentJourneyToDoCards({
 } = {}) {
   const path = getJourneyPathForSegment(segment, paths);
   if (!path) return [];
-  const visibleCards = [];
+
+  const optionalBranchIds = getOptionalBranchIds(path);
+  const eligibleCards = [];
   const completedFallbackCards = [];
   path.forEach((journeyCard) => {
     const detail = cardDetails[journeyCard.id];
@@ -80,15 +99,39 @@ export function getCurrentJourneyToDoCards({
     const cardCompleted = completedCardIds.has(journeyCard.id);
 
     if (journeyCard.neverCompletes && cardCompleted) {
-      detail.neverCompletesCard = true;
-      completedFallbackCards.push(detail);
+      completedFallbackCards.push({
+        ...detail,
+        neverCompletesCard: true,
+        completed: true,
+      });
       return;
     }
 
     if (conditionMet && !cardCompleted) {
-      visibleCards.push(detail);
+      eligibleCards.push({
+        ...detail,
+        optional: optionalBranchIds.has(journeyCard.id),
+        neverCompletesCard: journeyCard.neverCompletes,
+      });
     }
   });
 
-  return [...visibleCards, ...completedFallbackCards].slice(0, maxCards);
+  const requiredCards = eligibleCards.filter((card) => !card.optional);
+  const optionalCards = eligibleCards.filter((card) => card.optional);
+  // adds second branch only if there is already enough space
+  // which prevents that second branch removes already started journey
+  // but when one more branch is unlocked it would remove the started journey
+  // because the first branch has prio
+  const selectedCards = new Set(
+    [...requiredCards, ...optionalCards].slice(0, maxCards),
+  );
+
+  const visibleCards = eligibleCards
+    .filter((card) => selectedCards.has(card))
+    .map((card) => card);
+
+  return [
+    ...visibleCards,
+    ...completedFallbackCards,
+  ].slice(0, maxCards);
 }

@@ -103,7 +103,10 @@ export default class JourneyCards extends LitElement {
     this.tab = number;
   }
 
-  getButtonLabel(action, tab) {
+  getButtonLabel(action, tab, neverCompletesCard = false) {
+    if (neverCompletesCard) {
+      return action === 'complete' ? this.blockData?.localizedText['{{mark-seen}}'] : this.blockData?.localizedText['{{undo}}'];
+    }
     if (action === 'undo') {
       return this.blockData?.localizedText['{{undo}}'];
     }
@@ -163,12 +166,12 @@ export default class JourneyCards extends LitElement {
 
     return html`
       <div
-        class="journey-card ${state.recommended && !card.neverCompletesCard ? 'recommended' : ''} ${state.completed ? 'completed' : ''}"
+        class="journey-card ${state.recommended && (!card.neverCompletesCard || !card.completed) ? 'recommended' : ''} ${state.completed ? 'completed' : ''}"
         daa-lh="Journey card | ${card.id} | ${trackingTitle}"
       >
         <div class="foreground">
           <div class="body-s">
-            ${state.recommended && !card.neverCompletesCard ? html`<p class="detail-m">${this.blockData.localizedText['{{suggested-next}}']}</p>` : ''}
+            ${state.recommended && (!card.neverCompletesCard || !card.completed) ? html`<p class="detail-m">${this.blockData.localizedText['{{suggested-next}}']}</p>` : ''}
             ${tab === 1 ? html`<p class="detail-m"><img
               class="journey-card-toggle-icon"
               src="/eds/img/icons/checkmark-circle-outline-green.svg"
@@ -198,7 +201,7 @@ export default class JourneyCards extends LitElement {
                   width="14"
                   height="14"
                 /></span></a>
-            ${tab === 0 && !card.neverCompletesCard ? html`
+            ${tab === 0 && (!card.neverCompletesCard || !card.completed) ? html`
               <sp-theme theme="spectrum" color="light" scale="medium">
                 <sp-button
                   class="journey-card-toggle"
@@ -206,7 +209,7 @@ export default class JourneyCards extends LitElement {
                   size="m"
                   ?disabled="${state.disabled}"
                   aria-disabled="${state.disabled}"
-                  daa-ll="${processTrackingLabels(this.getButtonLabel(state.action, tab))}"
+                  daa-ll="${processTrackingLabels(this.getButtonLabel(state.action, tab, card.neverCompletesCard))}"
                   @click="${(event) => this.handleToggle(card, event)}"
                 >  <span class="btn-content">
                   <img
@@ -216,7 +219,7 @@ export default class JourneyCards extends LitElement {
                     aria-hidden="true"
                     width="18"
                     height="18"
-                  /> ${this.getButtonLabel(state.action, tab)}</span></sp-button>
+                  /> ${this.getButtonLabel(state.action, tab, card.neverCompletesCard)}</span></sp-button>
               </sp-theme>
             ` : ''}
           </div>

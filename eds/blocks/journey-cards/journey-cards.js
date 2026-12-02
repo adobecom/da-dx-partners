@@ -73,6 +73,7 @@ export default async function init(el, deps = {}) {
     '{{suggested-next}}': 'Suggested next',
     '{{open}}': 'Open',
     '{{mark-complete}}': 'Mark complete',
+    '{{mark-seen}}': 'Mark seen',
     '{{undo}}': 'Undo',
     '{{revisit-task}}': 'Revisit task',
     '{{loading-cards}}': 'Preparing your journey...',
