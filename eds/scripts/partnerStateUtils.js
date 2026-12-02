@@ -34,7 +34,7 @@ async function callStateManagement(action, stateUpdates) {
     await new Promise((resolve, reject) => {
       invokeAfterImsIsReady(resolve).catch(reject);
     });
-    //
+
     const imsToken = window.adobeIMS?.getAccessToken?.()?.token;
     if (!imsToken) throw new Error('Partner state update requires an IMS access token');
 

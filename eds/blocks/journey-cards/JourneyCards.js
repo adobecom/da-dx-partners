@@ -95,7 +95,6 @@ export default class JourneyCards extends LitElement {
   }
 
   setTab(number) {
-    if (this.loading || this.loadError) return;
     this.tab = number;
   }
 
@@ -125,8 +124,7 @@ export default class JourneyCards extends LitElement {
     event.preventDefault();
     event.stopPropagation();
     const state = this.cardStates.get(card.id);
-    if (this.loading || this.loadError
-        || !state || state.disabled || typeof this.actionHandler !== 'function') return;
+    if (!state || state.disabled || typeof this.actionHandler !== 'function') return;
 
     const currentAction = state.action;
     const nextAction = currentAction === 'complete' ? 'undo' : 'complete';
@@ -201,8 +199,8 @@ export default class JourneyCards extends LitElement {
                   class="journey-card-toggle"
                   variant="secondary"
                   size="m"
-                  ?disabled="${state.disabled || this.loading || this.loadError}"
-                  aria-disabled="${state.disabled || this.loading || this.loadError}"
+                  ?disabled="${state.disabled}"
+                  aria-disabled="${state.disabled}"
                   daa-ll="${processTrackingLabels(this.getButtonLabel(state.action, tab))}"
                   @click="${(event) => this.handleToggle(card, event)}"
                 >  <span class="btn-content">
@@ -229,9 +227,9 @@ export default class JourneyCards extends LitElement {
       <div class="journey-tabs">
           <sp-theme theme="spectrum" color="light" scale="medium">
             <sp-button-group size="l">
-              <sp-button daa-ll="Journey tab | to do"  variant="${this.tab === 0 ? 'primary' : 'secondary'}" size="l" class="journey-board-tab-btn" ?disabled="${this.loading || this.loadError}" @click="${() => this.setTab(0)}" aria-label="${this.blockData.localizedText['{{to-do}}']}">
+              <sp-button daa-ll="Journey tab | to do"  variant="${this.tab === 0 ? 'primary' : 'secondary'}" size="l" class="journey-board-tab-btn" @click="${() => this.setTab(0)}" aria-label="${this.blockData.localizedText['{{to-do}}']}">
                 ${this.blockData.localizedText['{{to-do}}']}</sp-button>
-              <sp-button daa-ll="Journey tab | completed" variant="${this.tab === 1 ? 'primary' : 'secondary'}" size="l" class="journey-board-tab-btn" ?disabled="${this.loading || this.loadError}" @click="${() => this.setTab(1)}" aria-label="${this.blockData.localizedText['{{completed}}']}">
+              <sp-button daa-ll="Journey tab | completed" variant="${this.tab === 1 ? 'primary' : 'secondary'}" size="l" class="journey-board-tab-btn" @click="${() => this.setTab(1)}" aria-label="${this.blockData.localizedText['{{completed}}']}">
                 ${this.blockData.localizedText['{{completed}}']} (${this.completedCards.filter((card) => !card.neverCompletesCard).length})</sp-button>
             </sp-button-group>
           </sp-theme>
@@ -239,38 +237,28 @@ export default class JourneyCards extends LitElement {
     `;
   }
 
-  renderOverlay() {
+  render() {
     if (this.loading) {
       return html`
-        <div class="journey-board-overlay" role="status" aria-live="polite" aria-busy="true">
-          <div class="journey-board-overlay-content">
-            <loading-spinner text="${this.blockData.localizedText[
+        <div class="journey-board-status" role="status" aria-live="polite" aria-busy="true">
+          <loading-spinner text="${this.blockData.localizedText[
     this.toDoCards.length || this.completedCards.length
       ? '{{refreshing-cards}}' : '{{loading-cards}}'
   ]}"></loading-spinner>
-          </div>
         </div>
       `;
     }
     if (this.loadError) {
       return html`
-        <div class="journey-board-overlay">
-          <div class="journey-board-overlay-content">
-            <p role="alert">${this.blockData.localizedText['{{cards-load-error}}']}</p>
-            <button class="con-button journey-board-refresh" type="button" @click="${this.refreshCards}">
-              ${this.blockData.localizedText['{{refresh-cards}}']}
-            </button>
-          </div>
+        <div class="journey-board-status">
+          <p role="alert">${this.blockData.localizedText['{{cards-load-error}}']}</p>
+          <button class="con-button journey-board-refresh" type="button" @click="${this.refreshCards}">
+            ${this.blockData.localizedText['{{refresh-cards}}']}
+          </button>
         </div>
       `;
     }
-    return null;
-  }
-
-  render() {
     return html`
-      <div class="journey-board-container">
-        <div class="journey-board-content" ?inert="${this.loading || this.loadError}" aria-hidden="${this.loading || this.loadError}">
       ${this.renderHeader()}
       ${this.tab === 0
     ? html`<div class="journey-board" daa-ll="Journey board | ${processTrackingLabels(this.segment)} | total cards: ${this.segmentTotalCards} | completed cards: ${this.completedCards.length}">
@@ -289,9 +277,6 @@ export default class JourneyCards extends LitElement {
     },
   )}
       </div>`}
-        </div>
-        ${this.renderOverlay()}
-      </div>
     `;
   }
 }

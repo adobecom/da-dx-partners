@@ -9,7 +9,6 @@ import {
 import {
   getLibs,
   getPartnerCookieValue,
-  getPartnerUserState,
   partnerCookieContainsValue,
 } from '../../scripts/utils.js';
 import { DX_ACCESS_TYPE, DX_PROGRAM_TYPE } from '../utils/dxConstants.js';
@@ -111,16 +110,6 @@ export default async function init(el, deps = {}) {
     app.segmentTotalCards = getJourneyPathForSegment(segment, JOURNEY_PATHS)?.length;
     app.actionHandler = handleUserAction;
     app.refreshHandler = () => refreshCardData(cardDataOptions);
-    if (getPartnerUserState()) {
-      try {
-        const { todoCards, completedCards } = calculateCardData(cardDataOptions);
-        app.toDoCards = todoCards;
-        app.completedCards = completedCards;
-      } catch (error) {
-        // eslint-disable-next-line no-console
-        console.error('Unable to render cached journey cards:', error);
-      }
-    }
     app.cardDataPromise = refreshCardData(cardDataOptions);
   } catch (error) {
     // eslint-disable-next-line no-console

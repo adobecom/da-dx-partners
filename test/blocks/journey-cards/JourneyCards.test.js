@@ -62,7 +62,7 @@ describe('JourneyCards', () => {
     document.body.innerHTML = '';
   });
 
-  it('keeps cached cards visible but inert under the refresh overlay until new data resolves', async () => {
+  it('renders the refreshing panel instead of tabs and cards until new data resolves', async () => {
     let resolveCards;
     const cardDataPromise = new Promise((resolve) => { resolveCards = resolve; });
     const actionHandler = sinon.stub().resolves(true);
@@ -75,15 +75,11 @@ describe('JourneyCards', () => {
 
     expect(el.querySelector('loading-spinner').getAttribute('text')).to.equal('Refreshing cards');
     expect(el.querySelector('[role="status"]').getAttribute('aria-busy')).to.equal('true');
-    expect(el.querySelector('.heading-l').textContent).to.equal('Cached card');
-    expect(el.querySelector('.journey-board-content').inert).to.be.true;
-    expect(el.querySelector('.journey-card-toggle').hasAttribute('disabled')).to.be.true;
-    expect(el.querySelector('.journey-board-tab-btn').hasAttribute('disabled')).to.be.true;
-    el.querySelector('.open-task-link').focus();
-    expect(document.activeElement).not.to.equal(el.querySelector('.open-task-link'));
-    el.setTab(1);
-    await el.handleToggle(el.toDoCards[0], new Event('click'));
-    expect(el.tab).to.equal(0);
+    expect(el.querySelector('.journey-board-status')).to.exist;
+    expect(el.querySelector('.journey-tabs')).to.equal(null);
+    expect(el.querySelector('.journey-board')).to.equal(null);
+    expect(el.querySelector('.journey-card-toggle')).to.equal(null);
+    expect(el.querySelector('.open-task-link')).to.equal(null);
     expect(actionHandler.called).to.be.false;
 
     resolveCards({
@@ -94,7 +90,7 @@ describe('JourneyCards', () => {
     await el.updateComplete;
 
     expect(el.querySelector('loading-spinner')).to.equal(null);
-    expect(el.querySelector('.journey-board-content').inert).to.be.false;
+    expect(el.querySelector('.journey-board-status')).to.equal(null);
     expect(el.querySelector('.journey-card').classList.contains('recommended')).to.be.true;
     expect(el.querySelector('.heading-l').textContent).to.equal('Loaded card');
     expect(el.querySelectorAll('.journey-board-tab-btn')[1].textContent).to.contain('1');
@@ -103,7 +99,7 @@ describe('JourneyCards', () => {
     expect(actionHandler.calledOnceWithExactly(7, 'complete')).to.be.true;
   });
 
-  it('keeps cached cards blocked under an error overlay when loading fails', async () => {
+  it('renders the error and refresh button instead of tabs and cards when loading fails', async () => {
     const errorLog = sinon.stub(console, 'error');
     const error = new Error('Refresh failed');
     let rejectCards;
@@ -119,8 +115,9 @@ describe('JourneyCards', () => {
     await el.updateComplete;
 
     expect(el.querySelector('loading-spinner')).to.equal(null);
-    expect(el.querySelector('.heading-l').textContent).to.equal('Stale card');
-    expect(el.querySelector('.journey-board-content').inert).to.be.true;
+    expect(el.querySelector('.journey-tabs')).to.equal(null);
+    expect(el.querySelector('.journey-board')).to.equal(null);
+    expect(el.querySelector('.journey-card')).to.equal(null);
     expect(el.querySelector('[role="alert"]').textContent).to.contain("We couldn't confirm your latest card state.");
     expect(el.querySelector('.journey-board-refresh').textContent).to.contain('Refresh to continue');
     expect(errorLog.calledOnceWithExactly('Unable to load journey cards:', error)).to.be.true;
@@ -219,7 +216,7 @@ describe('JourneyCards', () => {
     expect(toggle.textContent.trim()).to.contain('Undo');
   });
 
-  it('blocks the board when the action handler reports failure', async () => {
+  it('replaces the board with the error panel when the action handler reports failure', async () => {
     const actionHandler = sinon.stub().resolves(false);
     const el = makeInstance({
       toDoCards: [{ id: 8, title: 'Title', description: 'd' }],
@@ -232,13 +229,14 @@ describe('JourneyCards', () => {
     await flushMicrotasks();
     await el.updateComplete;
 
-    expect(toggle.textContent.trim()).to.contain('Mark complete');
-    expect(toggle.hasAttribute('disabled')).to.be.true;
-    expect(el.querySelector('.journey-board-content').inert).to.be.true;
+    expect(toggle.isConnected).to.be.false;
+    expect(el.cardStates.get(8).disabled).to.be.false;
+    expect(el.querySelector('.journey-board')).to.equal(null);
+    expect(el.querySelector('.journey-tabs')).to.equal(null);
     expect(el.querySelector('.journey-board-refresh')).to.exist;
   });
 
-  it('blocks the board when the action handler throws', async () => {
+  it('replaces the board with the error panel when the action handler throws', async () => {
     const errorLog = sinon.stub(console, 'error');
     const actionHandler = sinon.stub().rejects(new Error('network error'));
     const el = makeInstance({
@@ -252,9 +250,10 @@ describe('JourneyCards', () => {
     await flushMicrotasks();
     await el.updateComplete;
 
-    expect(toggle.textContent.trim()).to.contain('Mark complete');
+    expect(toggle.isConnected).to.be.false;
+    expect(el.cardStates.get(9).disabled).to.be.false;
     expect(el.querySelector('.journey-board-refresh')).to.exist;
-    expect(toggle.hasAttribute('disabled')).to.be.true;
+    expect(el.querySelector('.journey-board')).to.equal(null);
     expect(errorLog.calledOnce).to.be.true;
   });
 
@@ -283,7 +282,7 @@ describe('JourneyCards', () => {
     expect(toggle.hasAttribute('disabled')).to.be.false;
   });
 
-  it('disables every card toggle on the board when the action handler reports failure', async () => {
+  it('removes all cards and controls when one card action fails', async () => {
     const actionHandler = sinon.stub().resolves(false);
     const el = makeInstance({
       toDoCards: [
@@ -299,10 +298,11 @@ describe('JourneyCards', () => {
     await flushMicrotasks();
     await el.updateComplete;
 
-    toggles.forEach((toggle) => {
-      expect(toggle.hasAttribute('disabled')).to.be.true;
-      expect(toggle.textContent.trim()).to.contain('Mark complete');
-    });
+    expect(el.querySelector('.journey-card-toggle')).to.equal(null);
+    expect(el.querySelector('.journey-card')).to.equal(null);
+    expect(el.querySelector('.open-task-link')).to.equal(null);
+    expect(el.querySelector('.journey-board-tab-btn')).to.equal(null);
+    expect(el.querySelector('.journey-board-refresh')).to.exist;
   });
 
   it('refreshes state after a failed action without repeating that action', async () => {
@@ -327,8 +327,9 @@ describe('JourneyCards', () => {
     expect(refreshHandler.calledOnce).to.be.true;
     expect(actionHandler.calledOnce).to.be.true;
     expect(el.querySelector('loading-spinner')).to.exist;
-    expect(el.querySelector('.journey-board-content').inert).to.be.true;
-    expect(el.querySelector('.heading-l').textContent).to.equal('Cached card');
+    expect(el.querySelector('.journey-board')).to.equal(null);
+    expect(el.querySelector('.journey-tabs')).to.equal(null);
+    expect(el.querySelector('.journey-board-refresh')).to.equal(null);
 
     resolveRefresh({
       todoCards: [{ id: 2, title: 'Next card' }],
@@ -336,13 +337,12 @@ describe('JourneyCards', () => {
     });
     await flushMicrotasks();
     await el.updateComplete;
-    expect(el.querySelector('.journey-board-overlay')).to.equal(null);
-    expect(el.querySelector('.journey-board-content').inert).to.be.false;
+    expect(el.querySelector('.journey-board-status')).to.equal(null);
     expect(el.querySelector('.heading-l').textContent).to.equal('Next card');
     expect(actionHandler.calledOnce).to.be.true;
   });
 
-  it('keeps the error overlay when the recovery refresh also fails', async () => {
+  it('keeps the error panel when the recovery refresh also fails', async () => {
     sinon.stub(console, 'error');
     const refreshHandler = sinon.stub().rejects(new Error('Still unavailable'));
     const el = makeInstance({
@@ -358,8 +358,8 @@ describe('JourneyCards', () => {
     await el.updateComplete;
 
     expect(refreshHandler.calledOnce).to.be.true;
-    expect(el.querySelector('.heading-l').textContent).to.equal('Cached card');
-    expect(el.querySelector('.journey-board-content').inert).to.be.true;
+    expect(el.querySelector('.journey-board')).to.equal(null);
+    expect(el.querySelector('.journey-tabs')).to.equal(null);
     expect(el.querySelector('.journey-board-refresh')).to.exist;
     expect(el.querySelector('loading-spinner')).to.equal(null);
   });
@@ -389,8 +389,7 @@ describe('JourneyCards', () => {
     await flushMicrotasks();
     await el.updateComplete;
     expect(el.querySelector('.heading-l').textContent).to.equal('Refreshed card');
-    expect(el.querySelector('.journey-board-overlay')).to.equal(null);
-    expect(el.querySelector('.journey-board-content').inert).to.be.false;
+    expect(el.querySelector('.journey-board-status')).to.equal(null);
   });
 
   it('rewrites action links for cards on the completed tab even though it is not in the DOM at page load', async () => {
