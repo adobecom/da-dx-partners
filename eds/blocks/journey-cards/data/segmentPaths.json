@@ -193,15 +193,15 @@
       "neverCompletes": false
     },
     {
-      "id": 33,
-      "title": "View or manage your credentials",
-      "condition": "32",
-      "neverCompletes": false
-    },
-    {
       "id": 34,
       "title": "Earn a Sales Excellence accreditation",
       "condition": "31",
+      "neverCompletes": false
+    },
+    {
+      "id": 33,
+      "title": "View or manage your credentials",
+      "condition": "32",
       "neverCompletes": false
     },
     {
@@ -213,7 +213,7 @@
     {
       "id": 36,
       "title": "Browse on-demand learning courses",
-      "condition": "31",
+      "condition": "34",
       "neverCompletes": false
     },
     {
@@ -225,7 +225,7 @@
     {
       "id": 38,
       "title": "View upcoming events",
-      "condition": "31",
+      "condition": "36",
       "neverCompletes": false
     },
     {
@@ -290,7 +290,7 @@
     },
     {
       "id": 49,
-      "title": "Explore partner dashboard",
+      "title": "Track your partnership",
       "condition": null,
       "neverCompletes": false
     },
@@ -314,7 +314,7 @@
     },
     {
       "id": 53,
-      "title": "Demonstrate your expertise with customer deployments",
+      "title": "Submit customer deployments",
       "condition": "51",
       "neverCompletes": false
     },
@@ -561,15 +561,15 @@
       "neverCompletes": false
     },
     {
+    "id": 35,
+    "title": "Earn a Technical Excellence integration accreditation",
+    "condition": "31",
+    "neverCompletes": false
+    },
+    {
       "id": 33,
       "title": "View or manage your credentials",
       "condition": "32",
-      "neverCompletes": false
-    },
-    {
-      "id": 35,
-      "title": "Earn a Technical Excellence integration accreditation",
-      "condition": "31",
       "neverCompletes": false
     },
     {
@@ -610,7 +610,7 @@
     },
     {
       "id": 49,
-      "title": "Explore partner dashboard",
+      "title": "Track your partnership",
       "condition": null,
       "neverCompletes": false
     },
@@ -634,7 +634,7 @@
     },
     {
       "id": 53,
-      "title": "Demonstrate your expertise with customer deployments",
+      "title": "Submit customer deployments",
       "condition": "51",
       "neverCompletes": false
     },
@@ -899,16 +899,16 @@
       "neverCompletes": false
     },
     {
-      "id": 37,
-      "title": "Discover demos",
-      "condition": "36",
-      "neverCompletes": true
-    },
-    {
       "id": 38,
       "title": "View upcoming events",
       "condition": "29",
       "neverCompletes": false
+    },
+    {
+      "id": 37,
+      "title": "Discover demos",
+      "condition": "36",
+      "neverCompletes": true
     },
     {
       "id": 39,
@@ -924,7 +924,7 @@
     },
     {
       "id": 49,
-      "title": "Explore partner dashboard",
+      "title": "Track your partnership",
       "condition": null,
       "neverCompletes": false
     },
@@ -941,16 +941,16 @@
       "neverCompletes": false
     },
     {
+      "id": 53,
+      "title": "Submit customer deployments",
+      "condition": "50",
+      "neverCompletes": false
+    },
+    {
       "id": 51,
       "title": "Track your team's credentials",
       "condition": "52",
       "neverCompletes": true
-    },
-    {
-      "id": 53,
-      "title": "Demonstrate your expertise with customer deployments",
-      "condition": "50",
-      "neverCompletes": false
     },
     {
       "id": 54,
