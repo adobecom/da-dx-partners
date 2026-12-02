@@ -1171,16 +1171,16 @@
       "neverCompletes": false
     },
     {
-      "id": 33,
-      "title": "View or manage your credentials",
-      "condition": "32",
-      "neverCompletes": true
-    },
-    {
       "id": 34,
       "title": "Earn a Sales Excellence accreditation",
       "condition": "31",
       "neverCompletes": false
+    },
+    {
+      "id": 33,
+      "title": "View or manage your credentials",
+      "condition": "32",
+      "neverCompletes": true
     },
     {
       "id": 35,
@@ -1191,7 +1191,7 @@
     {
       "id": 36,
       "title": "Browse on-demand learning courses",
-      "condition": "31",
+      "condition": "34",
       "neverCompletes": false
     },
     {
@@ -1203,7 +1203,7 @@
     {
       "id": 38,
       "title": "View upcoming events",
-      "condition": "31",
+      "condition": "36",
       "neverCompletes": false
     },
     {
@@ -1431,16 +1431,16 @@
       "neverCompletes": false
     },
     {
-      "id": 33,
-      "title": "View or manage your credentials",
-      "condition": "32",
-      "neverCompletes": true
-    },
-    {
       "id": 35,
       "title": "Earn a Technical Excellence integration accreditation",
       "condition": "31",
       "neverCompletes": false
+    },
+    {
+      "id": 33,
+      "title": "View or manage your credentials",
+      "condition": "32",
+      "neverCompletes": true
     },
     {
       "id": 34,
@@ -1451,7 +1451,7 @@
     {
       "id": 36,
       "title": "Browse on-demand learning courses",
-      "condition": "31",
+      "condition": "35",
       "neverCompletes": false
     },
     {
@@ -1463,7 +1463,7 @@
     {
       "id": 38,
       "title": "View upcoming events",
-      "condition": "31",
+      "condition": "36",
       "neverCompletes": false
     },
     {
@@ -1691,6 +1691,12 @@
       "neverCompletes": false
     },
     {
+      "id": 34,
+      "title": "Earn a Sales Excellence accreditation",
+      "condition": "31",
+      "neverCompletes": false
+    },
+    {
       "id": 33,
       "title": "View or manage your credentials",
       "condition": "32",
@@ -1709,12 +1715,6 @@
       "neverCompletes": true
     },
     {
-      "id": 34,
-      "title": "Earn a Sales Excellence accreditation",
-      "condition": "31",
-      "neverCompletes": false
-    },
-    {
       "id": 35,
       "title": "Earn a Technical Excellence integration accreditation",
       "condition": "34",
@@ -1723,7 +1723,7 @@
     {
       "id": 36,
       "title": "Browse on-demand learning courses",
-      "condition": "31",
+      "condition": "34",
       "neverCompletes": false
     },
     {
@@ -1735,7 +1735,7 @@
     {
       "id": 38,
       "title": "View upcoming events",
-      "condition": "31",
+      "condition": "36",
       "neverCompletes": false
     },
     {
