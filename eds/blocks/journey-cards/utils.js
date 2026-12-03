@@ -135,3 +135,11 @@ export function getCurrentJourneyToDoCards({
     ...completedFallbackCards,
   ].slice(0, maxCards);
 }
+
+export function calculateCardData(segment) {
+  const completedCardIds = new Set(getCompletedJourneyCardIds());
+  return {
+    todoCards: getCurrentJourneyToDoCards({ segment, completedCardIds }),
+    completedCards: getCurrentJourneyCompletedCards({ segment, completedCardIds }),
+  };
+}

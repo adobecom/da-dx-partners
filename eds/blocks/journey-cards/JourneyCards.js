@@ -1,5 +1,7 @@
 import { getLibs } from '../../scripts/utils.js';
 import { getUpdatedHref } from '../../scripts/rewriteLinks.js';
+import { refreshPartnerUserState, updateDxpState } from '../../scripts/partnerStateUtils.js';
+import { calculateCardData } from './utils.js';
 
 const miloLibs = getLibs();
 const { html, LitElement, repeat } = await import(`${miloLibs}/deps/lit-all.min.js`);
@@ -15,11 +17,9 @@ export default class JourneyCards extends LitElement {
   static properties = {
     toDoCards: { type: Array },
     completedCards: { type: Array },
-    cardDataPromise: { attribute: false },
-    refreshHandler: { attribute: false },
+    segment: { type: String },
     loading: { state: true },
     loadError: { state: true },
-    actionHandler: { type: Object },
     tab: { type: Number },
     segmentTotalCards: { type: Number },
     cardStates: { state: true },
@@ -30,11 +30,10 @@ export default class JourneyCards extends LitElement {
     super();
     this.toDoCards = [];
     this.completedCards = [];
-    this.cardDataPromise = null;
-    this.refreshHandler = null;
-    this.loading = false;
+    this.refreshPromise = null;
+    this.refreshVersion = 0;
+    this.loading = true;
     this.loadError = false;
-    this.actionHandler = null;
     this.tab = 0;
     this.cardStates = new Map();
     this.blockData = {};
@@ -43,31 +42,57 @@ export default class JourneyCards extends LitElement {
 
   willUpdate(changedProperties) {
     if (this.tab === 1 && this.completedCardCount === 0) this.tab = 0;
-    if (changedProperties.has('cardDataPromise')) {
-      this.loading = !!this.cardDataPromise;
-      this.loadError = false;
-      if (this.cardDataPromise) this.loadCardData(this.cardDataPromise);
-    }
     if (changedProperties.has('toDoCards') || changedProperties.has('tab')) {
       this.syncCardStates();
     }
   }
 
-  async loadCardData(promise) {
+  firstUpdated() {
+    this.refreshCards();
+  }
+
+  // eslint-disable-next-line class-methods-use-this
+  refreshState() {
+    return refreshPartnerUserState();
+  }
+
+  calculateCardData() {
+    return calculateCardData(this.segment);
+  }
+
+  // eslint-disable-next-line class-methods-use-this
+  async handleUserAction(cardId, action) {
+    const result = await updateDxpState(
+      action === 'complete' ? 'cardCompleted' : 'cardUndo',
+      { cards: [Number(cardId)] },
+    );
+    return !!result?.success;
+  }
+
+  async loadCardData() {
     try {
-      const { todoCards, completedCards } = await promise;
-      if (promise !== this.cardDataPromise) return;
+      await this.updateComplete;
+      const [result] = await Promise.all([
+        this.refreshState(),
+        import(`${miloLibs}/features/spectrum-web-components/dist/theme.js`),
+        import(`${miloLibs}/features/spectrum-web-components/dist/button.js`),
+        import(`${miloLibs}/features/spectrum-web-components/dist/button-group.js`),
+      ]);
+      if (!result?.success) {
+        throw result?.error || new Error(result?.errorText || 'Unable to refresh partner user state');
+      }
+      const { todoCards, completedCards } = this.calculateCardData();
       this.toDoCards = todoCards;
       this.completedCards = completedCards;
       this.cardStates = new Map();
       if (todoCards.length === 0) this.remove();
     } catch (error) {
-      if (promise !== this.cardDataPromise) return;
       // eslint-disable-next-line no-console
       console.error('Unable to load journey cards:', error);
       this.loadError = true;
     } finally {
-      if (promise === this.cardDataPromise) this.loading = false;
+      this.loading = false;
+      this.refreshPromise = null;
     }
   }
 
@@ -76,10 +101,12 @@ export default class JourneyCards extends LitElement {
   }
 
   refreshCards() {
-    if (this.loading) return;
+    if (this.refreshPromise) return this.refreshPromise;
     this.loading = true;
     this.loadError = false;
-    this.cardDataPromise = Promise.resolve().then(() => this.refreshHandler());
+    this.refreshVersion += 1;
+    this.refreshPromise = this.loadCardData();
+    return this.refreshPromise;
   }
 
   syncCardStates() {
@@ -132,17 +159,17 @@ export default class JourneyCards extends LitElement {
     event.preventDefault();
     event.stopPropagation();
     const state = this.cardStates.get(card.id);
-    if (!state || state.disabled || typeof this.actionHandler !== 'function') return;
+    if (!state || state.disabled) return;
 
     const currentAction = state.action;
     const nextAction = currentAction === 'complete' ? 'undo' : 'complete';
-    const { cardDataPromise } = this;
+    const { refreshVersion } = this;
 
     this.setCardState(card.id, { ...state, disabled: true });
 
     try {
-      const success = await this.actionHandler(Number(card.id), currentAction);
-      if (cardDataPromise !== this.cardDataPromise) return;
+      const success = await this.handleUserAction(Number(card.id), currentAction);
+      if (refreshVersion !== this.refreshVersion) return;
       if (!success) {
         this.setCardState(card.id, { ...state, disabled: false });
         this.loadError = true;
@@ -151,7 +178,7 @@ export default class JourneyCards extends LitElement {
       const nextState = { ...state, action: nextAction, disabled: false };
       this.setCardState(card.id, nextState);
     } catch (error) {
-      if (cardDataPromise !== this.cardDataPromise) return;
+      if (refreshVersion !== this.refreshVersion) return;
       // eslint-disable-next-line no-console
       console.error('Unable to update journey card:', error);
       this.setCardState(card.id, { ...state, disabled: false });

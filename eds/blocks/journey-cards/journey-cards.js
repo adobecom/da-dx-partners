@@ -1,22 +1,11 @@
+import { getJourneyPathForSegment, JOURNEY_PATHS } from './utils.js';
 import {
-  getCompletedJourneyCardIds,
-  getCurrentJourneyCompletedCards,
-  getCurrentJourneyToDoCards,
-  getJourneyPathForSegment,
-  JOURNEY_PATHS,
-  normalizeJourneyCardIds,
-} from './utils.js';
-import {
-  getLibs,
   getPartnerCookieValue,
   partnerCookieContainsValue,
 } from '../../scripts/utils.js';
 import { DX_ACCESS_TYPE, DX_PROGRAM_TYPE } from '../utils/dxConstants.js';
 import JourneyCards from './JourneyCards.js';
 import { populateLocalizedTextFromListItems } from '../utils/utils.js';
-import { refreshPartnerUserState, updateDxpState } from '../../scripts/partnerStateUtils.js';
-
-const miloLibs = getLibs();
 
 function declareJourneyCards() {
   if (customElements.get('journey-cards')) return;
@@ -31,38 +20,6 @@ export function getTilesSegment() {
     return null;
   }
   return `${isAdmin ? 'admin' : 'user'}-${partnerLevel === 'community' ? 'community' : programType}`;
-}
-
-export async function handleUserAction(cardId, action, deps = {}) {
-  const { updateState = updateDxpState } = deps;
-
-  const stateUpdates = { cards: [cardId] };
-  const actionType = action === 'complete' ? 'cardCompleted' : 'cardUndo';
-  try {
-    const result = await updateState(actionType, stateUpdates);
-    if (!result?.success) return false;
-  } catch (error) {
-    return false;
-  }
-  return true;
-}
-
-function calculateCardData({ segment, getCompletedCardIds, getVisibleCards }) {
-  const completedCardSet = new Set(normalizeJourneyCardIds(getCompletedCardIds()));
-  const todoCards = getVisibleCards({ segment, completedCardIds: completedCardSet });
-  const completedCards = getCurrentJourneyCompletedCards({
-    segment,
-    completedCardIds: completedCardSet,
-  });
-  return { todoCards, completedCards };
-}
-
-async function refreshCardData(options) {
-  const result = await options.refreshState();
-  if (!result?.success) {
-    throw result?.error || new Error(result?.errorText || 'Unable to refresh partner user state');
-  }
-  return calculateCardData(options);
 }
 
 export default async function init(el, deps = {}) {
@@ -87,30 +44,16 @@ export default async function init(el, deps = {}) {
   // we do not use localizationPromises since we dont have placeholder values and it would fall back to lower cased key
   // so keep it as is for now and if localization needed include it in block deps promises
   populateLocalizedTextFromListItems(el, localizedText);
-  const blockDeps = await Promise.all([
-    import(`${miloLibs}/features/spectrum-web-components/dist/theme.js`),
-    import(`${miloLibs}/features/spectrum-web-components/dist/button.js`),
-    import(`${miloLibs}/features/spectrum-web-components/dist/button-group.js`),
-  ]);
   const blockData = { localizedText };
   const app = document.createElement('journey-cards');
   app.className = 'journey-board-block';
 
   try {
-    const {
-      segment = getTilesSegment(),
-      getCompletedCardIds = getCompletedJourneyCardIds,
-      getVisibleCards = getCurrentJourneyToDoCards,
-      refreshState = refreshPartnerUserState,
-    } = deps;
-    const cardDataOptions = { segment, getCompletedCardIds, getVisibleCards, refreshState };
+    const { segment = getTilesSegment() } = deps;
 
     declareJourneyCards();
     app.segment = segment;
     app.segmentTotalCards = getJourneyPathForSegment(segment, JOURNEY_PATHS)?.length;
-    app.actionHandler = handleUserAction;
-    app.refreshHandler = () => refreshCardData(cardDataOptions);
-    app.cardDataPromise = refreshCardData(cardDataOptions);
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('Unable to render journey cards:', error);
@@ -119,7 +62,6 @@ export default async function init(el, deps = {}) {
 
   app.blockData = blockData;
   el.replaceWith(app);
-  await blockDeps;
   performance.mark('journey-cards:end');
   performance.measure('journey-cards block', 'journey-cards:start', 'journey-cards:end');
   return app;

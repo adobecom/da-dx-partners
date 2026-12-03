@@ -5,6 +5,7 @@ import {
   getCompletedJourneyCardIds,
   getCurrentJourneyCompletedCards,
   getCurrentJourneyToDoCards,
+  calculateCardData,
   normalizeJourneyCardIds,
 } from '../../../eds/blocks/journey-cards/utils.js';
 
@@ -15,9 +16,9 @@ const { setConfig } = await import(`${miloLibs}/utils/utils.js`);
 setConfig({ locales: { '': { ietf: 'en-US' } }, miloLibs });
 const {
   getTilesSegment,
-  handleUserAction,
   default: init,
 } = await import('../../../eds/blocks/journey-cards/journey-cards.js');
+const { default: JourneyCards } = await import('../../../eds/blocks/journey-cards/JourneyCards.js');
 
 describe('tiles block logic', () => {
   beforeEach(() => {
@@ -111,51 +112,35 @@ describe('tiles block logic', () => {
     expect(getTilesSegment()).to.equal('user-dxp');
   });
 
-  it('submits card state updates with a numeric card id and creates firstAction when needed', async () => {
-    const updateState = sinon.stub().resolves({ success: true });
-    const result = await handleUserAction(7, 'complete', {
-      hasFirstAction: () => false,
-      updateState,
-    });
-
-    expect(result).to.be.true;
-    expect(updateState.calledOnce).to.be.true;
-    expect(updateState.firstCall.args[0]).equals('cardCompleted');
-    expect(updateState.firstCall.args[1].cards[0]).equals(7);
-  });
-
   it('renders the journey-cards component with the computed visible cards', async () => {
+    sinon.stub(JourneyCards.prototype, 'refreshState').resolves({ success: true });
+    const calculate = sinon.stub(JourneyCards.prototype, 'calculateCardData');
+    calculate.onFirstCall().returns({ todoCards: [], completedCards: [] });
+    calculate.onSecondCall().returns({
+      todoCards: [{ id: 2, title: 'Visible card', description: 'Example' }],
+      completedCards: [],
+    });
     const host = document.createElement('div');
     document.body.appendChild(host);
 
-    const emptyApp = await init(host, {
-      segment: 'user-dxp',
-      getCompletedCardIds: () => [],
-      getVisibleCards: () => [],
-      refreshState: sinon.stub().resolves({ success: true }),
-    });
+    const emptyApp = await init(host, { segment: 'user-dxp' });
     expect(host.isConnected).to.be.false;
-    await emptyApp.cardDataPromise;
+    await emptyApp.refreshPromise;
     await emptyApp.updateComplete;
     await Promise.resolve();
     expect(emptyApp.isConnected).to.be.false;
 
     const nextHost = document.createElement('div');
     document.body.appendChild(nextHost);
-    const app = await init(nextHost, {
-      segment: 'user-dxp',
-      getCompletedCardIds: () => [],
-      getVisibleCards: () => [{ id: 2, title: 'Visible card', description: 'Example' }],
-      refreshState: sinon.stub().resolves({ success: true }),
-    });
+    const app = await init(nextHost, { segment: 'user-dxp' });
     expect(nextHost.isConnected).to.be.false;
 
-    await app.cardDataPromise;
+    await app.refreshPromise;
     await Promise.resolve();
     await app.updateComplete;
     expect(app).to.exist;
     expect(app.toDoCards).to.deep.equal([{ id: 2, title: 'Visible card', description: 'Example' }]);
-    expect(app.actionHandler).to.equal(handleUserAction);
+    expect(app.handleUserAction).to.be.a('function');
     await app.updateComplete;
     expect(app.querySelector('.journey-card')).to.exist;
   });
@@ -163,20 +148,19 @@ describe('tiles block logic', () => {
   it('waits for refreshed state before calculating or rendering cards', async () => {
     document.cookie = 'partner_user_state={"DXP":{"completedCards":[]}}; Path=/';
     let resolveRefresh;
-    const refreshState = sinon.stub().returns(new Promise((resolve) => { resolveRefresh = resolve; }));
-    const getCompletedCardIds = sinon.spy(getCompletedJourneyCardIds);
-    const getVisibleCards = sinon.spy(getCurrentJourneyToDoCards);
+    const refreshState = sinon.stub(JourneyCards.prototype, 'refreshState')
+      .returns(new Promise((resolve) => { resolveRefresh = resolve; }));
+    const calculate = sinon.spy(JourneyCards.prototype, 'calculateCardData');
     const host = document.createElement('div');
     document.body.append(host);
 
-    await init(host, { segment: 'user-solution', getCompletedCardIds, getVisibleCards, refreshState });
-    const app = document.querySelector('journey-cards');
+    const app = await init(host, { segment: 'user-solution' });
     await app.updateComplete;
+    await Promise.resolve();
 
     expect(app.querySelector('.journey-loader')).to.exist;
     expect(refreshState.calledOnce).to.be.true;
-    expect(getCompletedCardIds.called).to.be.false;
-    expect(getVisibleCards.called).to.be.false;
+    expect(calculate.called).to.be.false;
     expect(app.toDoCards).to.deep.equal([]);
     expect(app.completedCards).to.deep.equal([]);
     expect(app.querySelector('.journey-loading-text').textContent).to.equal('Preparing your journey...');
@@ -185,17 +169,15 @@ describe('tiles block logic', () => {
 
     document.cookie = 'partner_user_state={"DXP":{"completedCards":[1]}}; Path=/';
     resolveRefresh({ success: true });
-    const data = await app.cardDataPromise;
+    await app.refreshPromise;
     await Promise.resolve();
     await app.updateComplete;
 
     expect(refreshState.calledOnce).to.be.true;
-    expect(getCompletedCardIds.calledOnce).to.be.true;
-    expect(getVisibleCards.calledOnce).to.be.true;
-    expect([...getVisibleCards.firstCall.args[0].completedCardIds]).to.deep.equal([1]);
-    expect(data.completedCards.map((card) => card.id)).to.deep.equal([1]);
-    expect(data.todoCards.some((card) => card.id === 1)).to.be.false;
-    expect(data.todoCards.some((card) => card.id === 2)).to.be.true;
+    expect(calculate.calledOnce).to.be.true;
+    expect(app.completedCards.map((card) => card.id)).to.deep.equal([1]);
+    expect(app.toDoCards.some((card) => card.id === 1)).to.be.false;
+    expect(app.toDoCards.some((card) => card.id === 2)).to.be.true;
     expect(app.querySelector('.journey-loader')).to.equal(null);
     expect(app.querySelector('.journey-card')).to.exist;
     expect(app.querySelector('.journey-board-status')).to.equal(null);
@@ -204,24 +186,18 @@ describe('tiles block logic', () => {
   it('shows an error and does not calculate cards from stale state after a rejected refresh', async () => {
     const errorLog = sinon.stub(console, 'error');
     document.cookie = 'partner_user_state={"DXP":{"completedCards":[1]}}; Path=/';
-    const getCompletedCardIds = sinon.stub().returns([]);
-    const getVisibleCards = sinon.stub().returns([]);
+    sinon.stub(JourneyCards.prototype, 'refreshState')
+      .resolves({ success: false, status: 400, errorText: 'Rejected' });
+    const calculate = sinon.spy(JourneyCards.prototype, 'calculateCardData');
     const host = document.createElement('div');
     document.body.append(host);
 
-    await init(host, {
-      segment: 'user-solution',
-      refreshState: sinon.stub().resolves({ success: false, status: 400, errorText: 'Rejected' }),
-      getCompletedCardIds,
-      getVisibleCards,
-    });
-    const app = document.querySelector('journey-cards');
-    await app.cardDataPromise.catch(() => {});
+    const app = await init(host, { segment: 'user-solution' });
+    await app.refreshPromise;
     await Promise.resolve();
     await app.updateComplete;
 
-    expect(getCompletedCardIds.called).to.be.false;
-    expect(getVisibleCards.called).to.be.false;
+    expect(calculate.called).to.be.false;
     expect(errorLog.calledOnce).to.be.true;
     expect(app.querySelector('[role="alert"]')).to.exist;
     expect(app.querySelector('.journey-loader')).to.equal(null);
@@ -232,7 +208,7 @@ describe('tiles block logic', () => {
   it('recalculates from refreshed cookies when Refresh to continue is clicked', async () => {
     sinon.stub(console, 'error');
     document.cookie = 'partner_user_state={"DXP":{"completedCards":[]}}; Path=/';
-    const refreshState = sinon.stub();
+    const refreshState = sinon.stub(JourneyCards.prototype, 'refreshState');
     refreshState.onFirstCall().resolves({ success: false, status: 503 });
     refreshState.onSecondCall().callsFake(async () => {
       document.cookie = 'partner_user_state={"DXP":{"completedCards":[1]}}; Path=/';
@@ -241,9 +217,8 @@ describe('tiles block logic', () => {
     const host = document.createElement('div');
     document.body.append(host);
 
-    await init(host, { segment: 'user-solution', refreshState });
-    const app = document.querySelector('journey-cards');
-    await app.cardDataPromise.catch(() => {});
+    const app = await init(host, { segment: 'user-solution' });
+    await app.refreshPromise;
     await Promise.resolve();
     await app.updateComplete;
     expect(app.toDoCards).to.deep.equal([]);
@@ -252,7 +227,7 @@ describe('tiles block logic', () => {
 
     app.querySelector('.journey-board-refresh').click();
     await Promise.resolve();
-    await app.cardDataPromise;
+    await app.refreshPromise;
     await Promise.resolve();
     await app.updateComplete;
 
@@ -262,5 +237,12 @@ describe('tiles block logic', () => {
     expect(app.querySelector('.journey-board-status')).to.equal(null);
     expect(app.querySelector('.journey-board')).to.exist;
     expect(app.querySelector('.journey-tabs')).to.exist;
+  });
+
+  it('calculates both lists from the current state cookie', () => {
+    document.cookie = 'partner_user_state={"DXP":{"completedCards":[1]}}; Path=/';
+    const data = calculateCardData('user-solution');
+    expect(data.completedCards.map((card) => card.id)).to.deep.equal([1]);
+    expect(data.todoCards.some((card) => card.id === 1)).to.be.false;
   });
 });
