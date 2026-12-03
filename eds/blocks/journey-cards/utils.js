@@ -75,6 +75,25 @@ function getOptionalBranchIds(path, completedCardIds) {
 
   return optionalBranchIds;
 }
+
+function getStartedJourneyCardIds(path, completedCardIds) {
+  const startedCardIds = new Set(path.filter((card) => completedCardIds.has(card.id))
+    .map((card) => card.id));
+  let previousSize;
+  do {
+    previousSize = startedCardIds.size;
+    path.forEach((card) => {
+      if (card.condition == null) return;
+      const parentId = Number(card.condition);
+      if (startedCardIds.has(card.id) || startedCardIds.has(parentId)) {
+        startedCardIds.add(card.id);
+        startedCardIds.add(parentId);
+      }
+    });
+  } while (startedCardIds.size !== previousSize);
+  return startedCardIds;
+}
+
 export function getCurrentJourneyToDoCards({
   segment,
   completedCardIds,
@@ -118,11 +137,21 @@ export function getCurrentJourneyToDoCards({
 
   const requiredCards = eligibleCards.filter((card) => !card.optional);
   const optionalCards = eligibleCards.filter((card) => card.optional);
-  // adds second branch only if there is already enough space
-  // which prevents that second branch removes already started journey
   const selectedCards = new Set(
     [...requiredCards, ...optionalCards].slice(0, maxCards),
   );
+  const startedJourneyCardIds = getStartedJourneyCardIds(path, completedCardIds);
+
+  // Optional branches may replace later unstarted journeys, but not started journeys.
+  eligibleCards.forEach((card, index) => {
+    if (!card.optional || selectedCards.has(card)) return;
+    const replacement = eligibleCards.slice(index + 1).reverse().find((candidate) => (
+      selectedCards.has(candidate) && !startedJourneyCardIds.has(candidate.id)
+    ));
+    if (!replacement) return;
+    selectedCards.delete(replacement);
+    selectedCards.add(card);
+  });
 
   const visibleCards = eligibleCards
     .filter((card) => selectedCards.has(card))
