@@ -1,5 +1,7 @@
 import { getLibs } from '../../scripts/utils.js';
 import { getUpdatedHref } from '../../scripts/rewriteLinks.js';
+import { refreshPartnerUserState, updateDxpState } from '../../scripts/partnerStateUtils.js';
+import { calculateCardData } from './utils.js';
 
 const miloLibs = getLibs();
 const { html, LitElement, repeat } = await import(`${miloLibs}/deps/lit-all.min.js`);
@@ -15,7 +17,9 @@ export default class JourneyCards extends LitElement {
   static properties = {
     toDoCards: { type: Array },
     completedCards: { type: Array },
-    actionHandler: { type: Object },
+    segment: { type: String },
+    loading: { state: true },
+    loadError: { state: true },
     tab: { type: Number },
     segmentTotalCards: { type: Number },
     cardStates: { state: true },
@@ -26,7 +30,10 @@ export default class JourneyCards extends LitElement {
     super();
     this.toDoCards = [];
     this.completedCards = [];
-    this.actionHandler = null;
+    this.refreshPromise = null;
+    this.refreshVersion = 0;
+    this.loading = true;
+    this.loadError = false;
     this.tab = 0;
     this.cardStates = new Map();
     this.blockData = {};
@@ -34,13 +41,72 @@ export default class JourneyCards extends LitElement {
   }
 
   willUpdate(changedProperties) {
-    if (changedProperties.has('cards') || changedProperties.has('tab')) {
+    if (this.tab === 1 && this.completedCardCount === 0) this.tab = 0;
+    if (changedProperties.has('toDoCards') || changedProperties.has('tab')) {
       this.syncCardStates();
+    }
+  }
+
+  firstUpdated() {
+    this.refreshPromise = this.loadCardData();
+  }
+
+  // eslint-disable-next-line class-methods-use-this
+  refreshState() {
+    return refreshPartnerUserState();
+  }
+
+  calculateCardData() {
+    return calculateCardData(this.segment);
+  }
+
+  // eslint-disable-next-line class-methods-use-this
+  async handleUserAction(cardId, action) {
+    const result = await updateDxpState(
+      action === 'complete' ? 'cardCompleted' : 'cardUndo',
+      { cards: [Number(cardId)] },
+    );
+    return !!result?.success;
+  }
+
+  async loadCardData({ refresh = false } = {}) {
+    try {
+      await this.updateComplete;
+      const [result] = await Promise.all([
+        refresh ? this.refreshState() : null,
+        import(`${miloLibs}/features/spectrum-web-components/dist/theme.js`),
+        import(`${miloLibs}/features/spectrum-web-components/dist/button.js`),
+        import(`${miloLibs}/features/spectrum-web-components/dist/button-group.js`),
+      ]);
+      if (refresh && !result?.success) {
+        throw result?.error || new Error(result?.errorText || 'Unable to refresh partner user state');
+      }
+      const { todoCards, completedCards } = this.calculateCardData();
+      this.toDoCards = todoCards;
+      this.completedCards = completedCards;
+      this.cardStates = new Map();
+      if (todoCards.length === 0) this.remove();
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('Unable to load journey cards:', error);
+      this.loadError = true;
+    } finally {
+      this.loading = false;
+      this.refreshPromise = null;
     }
   }
 
   createRenderRoot() {
     return this;
+  }
+
+  refreshCards() {
+    if (this.refreshPromise) return this.refreshPromise;
+    this.loading = true;
+    this.loadError = false;
+    this.refreshVersion += 1;
+    this.refreshPromise = this.loadCardData({ refresh: true });
+    return this.refreshPromise;
   }
 
   syncCardStates() {
@@ -55,11 +121,19 @@ export default class JourneyCards extends LitElement {
     this.cardStates = nextStates;
   }
 
+  get completedCardCount() {
+    return this.completedCards.filter((card) => !card.neverCompletesCard).length;
+  }
+
   setTab(number) {
+    if (number === 1 && this.completedCardCount === 0) return;
     this.tab = number;
   }
 
-  getButtonLabel(action, tab) {
+  getButtonLabel(action, tab, neverCompletesCard = false) {
+    if (neverCompletesCard) {
+      return action === 'complete' ? this.blockData?.localizedText['{{mark-seen}}'] : this.blockData?.localizedText['{{undo}}'];
+    }
     if (action === 'undo') {
       return this.blockData?.localizedText['{{undo}}'];
     }
@@ -81,35 +155,34 @@ export default class JourneyCards extends LitElement {
     this.cardStates = next;
   }
 
-  setAllCardsDisabled(disabled) {
-    const next = new Map();
-    this.cardStates.forEach((cardState, cardId) => {
-      next.set(cardId, { ...cardState, disabled });
-    });
-    this.cardStates = next;
-  }
-
   async handleToggle(card, event) {
     event.preventDefault();
     event.stopPropagation();
     const state = this.cardStates.get(card.id);
-    if (!state || state.disabled || typeof this.actionHandler !== 'function') return;
+    if (!state || state.disabled) return;
 
     const currentAction = state.action;
     const nextAction = currentAction === 'complete' ? 'undo' : 'complete';
+    const { refreshVersion } = this;
 
-    this.setAllCardsDisabled(true);
+    this.setCardState(card.id, { ...state, disabled: true });
 
     try {
-      const success = await this.actionHandler(Number(card.id), currentAction);
+      const success = await this.handleUserAction(Number(card.id), currentAction);
+      if (refreshVersion !== this.refreshVersion) return;
       if (!success) {
-        this.setAllCardsDisabled(false);
+        this.setCardState(card.id, { ...state, disabled: false });
+        this.loadError = true;
         return;
       }
-      this.setAllCardsDisabled(false);
-      this.setCardState(card.id, { ...this.cardStates.get(card.id), action: nextAction });
+      const nextState = { ...state, action: nextAction, disabled: false };
+      this.setCardState(card.id, nextState);
     } catch (error) {
-      this.setAllCardsDisabled(false);
+      if (refreshVersion !== this.refreshVersion) return;
+      // eslint-disable-next-line no-console
+      console.error('Unable to update journey card:', error);
+      this.setCardState(card.id, { ...state, disabled: false });
+      this.loadError = true;
     }
   }
 
@@ -120,12 +193,12 @@ export default class JourneyCards extends LitElement {
 
     return html`
       <div
-        class="journey-card ${state.recommended && !card.neverCompletesCard ? 'recommended' : ''} ${state.completed ? 'completed' : ''}"
+        class="journey-card ${state.recommended && (!card.neverCompletesCard || !card.completed) ? 'recommended' : ''} ${state.completed ? 'completed' : ''}"
         daa-lh="Journey card | ${card.id} | ${trackingTitle}"
       >
         <div class="foreground">
           <div class="body-s">
-            ${state.recommended && !card.neverCompletesCard ? html`<p class="detail-m">${this.blockData.localizedText['{{suggested-next}}']}</p>` : ''}
+            ${state.recommended && (!card.neverCompletesCard || !card.completed) ? html`<p class="detail-m">${this.blockData.localizedText['{{suggested-next}}']}</p>` : ''}
             ${tab === 1 ? html`<p class="detail-m"><img
               class="journey-card-toggle-icon"
               src="/eds/img/icons/checkmark-circle-outline-green.svg"
@@ -155,7 +228,7 @@ export default class JourneyCards extends LitElement {
                   width="14"
                   height="14"
                 /></span></a>
-            ${tab === 0 && !card.neverCompletesCard ? html`
+            ${tab === 0 && (!card.neverCompletesCard || !card.completed) ? html`
               <sp-theme theme="spectrum" color="light" scale="medium">
                 <sp-button
                   class="journey-card-toggle"
@@ -163,7 +236,7 @@ export default class JourneyCards extends LitElement {
                   size="m"
                   ?disabled="${state.disabled}"
                   aria-disabled="${state.disabled}"
-                  daa-ll="${processTrackingLabels(this.getButtonLabel(state.action, tab))}"
+                  daa-ll="${processTrackingLabels(this.getButtonLabel(state.action, tab, card.neverCompletesCard))}"
                   @click="${(event) => this.handleToggle(card, event)}"
                 >  <span class="btn-content">
                   <img
@@ -173,7 +246,7 @@ export default class JourneyCards extends LitElement {
                     aria-hidden="true"
                     width="18"
                     height="18"
-                  /> ${this.getButtonLabel(state.action, tab)}</span></sp-button>
+                  /> ${this.getButtonLabel(state.action, tab, card.neverCompletesCard)}</span></sp-button>
               </sp-theme>
             ` : ''}
           </div>
@@ -191,16 +264,46 @@ export default class JourneyCards extends LitElement {
             <sp-button-group size="l">
               <sp-button daa-ll="Journey tab | to do"  variant="${this.tab === 0 ? 'primary' : 'secondary'}" size="l" class="journey-board-tab-btn" @click="${() => this.setTab(0)}" aria-label="${this.blockData.localizedText['{{to-do}}']}">
                 ${this.blockData.localizedText['{{to-do}}']}</sp-button>
-              <sp-button daa-ll="Journey tab | completed" variant="${this.tab === 1 ? 'primary' : 'secondary'}" size="l" class="journey-board-tab-btn" @click="${() => this.setTab(1)}" aria-label="${this.blockData.localizedText['{{completed}}']}">
-                ${this.blockData.localizedText['{{completed}}']} (${this.completedCards.filter((card) => !card.neverCompletesCard).length})</sp-button>
+              <sp-button daa-ll="Journey tab | completed" variant="${this.tab === 1 ? 'primary' : 'secondary'}" size="l" class="journey-board-tab-btn" ?disabled="${this.completedCardCount === 0}" aria-disabled="${this.completedCardCount === 0}" @click="${() => this.setTab(1)}" aria-label="${this.blockData.localizedText['{{completed}}']}">
+                ${this.blockData.localizedText['{{completed}}']} (${this.completedCardCount})</sp-button>
             </sp-button-group>
           </sp-theme>
         </div>
     `;
   }
 
-  // eslint-disable-next-line class-methods-use-this
   render() {
+    if (this.loading) {
+      return html`
+        <div class="journey-board-status" role="status" aria-live="polite" aria-busy="true">
+          <div class="journey-loader" aria-hidden="true">
+            <span class="journey-loader-step"></span>
+            <span class="journey-loader-step"></span>
+            <span class="journey-loader-step"></span>
+          </div>
+          <p class="journey-loading-text">${this.blockData.localizedText[
+    this.toDoCards.length || this.completedCards.length
+      ? '{{refreshing-cards}}' : '{{loading-cards}}'
+  ]}</p>
+        </div>
+      `;
+    }
+    if (this.loadError) {
+      return html`
+        <div class="journey-board-status">
+          <div role="alert">
+            <h3 class="heading-l">${this.blockData.localizedText['{{cards-load-error-title}}']}</h3>
+            <p class="body-s">${this.blockData.localizedText['{{cards-load-error}}']}</p>
+          </div>
+          <button class="con-button outline fill journey-board-refresh" type="button" @click="${this.refreshCards}">
+            <span class="btn-content">
+              ${this.blockData.localizedText['{{refresh-cards}}']}
+              <img class="journey-card-btn-icon open-task-icon" src="/eds/img/icons/open-task-arrow.svg" alt="" aria-hidden="true" width="14" height="14" />
+            </span>
+          </button>
+        </div>
+      `;
+    }
     return html`
       ${this.renderHeader()}
       ${this.tab === 0

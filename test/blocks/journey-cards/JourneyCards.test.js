@@ -19,13 +19,19 @@ function declareJourneyCards() {
 declareJourneyCards();
 
 const localizedText = {
-  '{{to-do}}': 'To Do',
+  '{{to-do}}': 'To do',
   '{{completed}}': 'Completed',
   '{{suggested-next}}': 'Suggested next',
   '{{open}}': 'Open',
   '{{mark-complete}}': 'Mark complete',
+  '{{mark-seen}}': 'Mark seen',
   '{{undo}}': 'Undo',
   '{{revisit-task}}': 'Revisit task',
+  '{{loading-cards}}': 'Preparing your journey...',
+  '{{refreshing-cards}}': 'Refreshing your journey...',
+  '{{cards-load-error-title}}': 'Refresh needed',
+  '{{cards-load-error}}': "We couldn't confirm your latest journey state.",
+  '{{refresh-cards}}': 'Refresh to continue',
 };
 
 function makeInstance({
@@ -33,13 +39,22 @@ function makeInstance({
   completedCards = [],
   actionHandler = null,
   tab = 0,
+  initialize = false,
+  refreshState = sinon.stub().resolves({ success: true }),
+  cardData = { todoCards: toDoCards, completedCards },
 } = {}) {
   const el = document.createElement('journey-cards');
   el.blockData = { localizedText };
   el.toDoCards = toDoCards;
   el.completedCards = completedCards;
-  el.actionHandler = actionHandler;
+  if (actionHandler) el.handleUserAction = actionHandler;
   el.tab = tab;
+  el.refreshState = refreshState;
+  el.calculateCardData = sinon.stub().returns(cardData);
+  if (!initialize) {
+    sinon.stub(el, 'firstUpdated');
+    el.loading = false;
+  }
   document.body.appendChild(el);
   return el;
 }
@@ -52,6 +67,114 @@ describe('JourneyCards', () => {
   afterEach(() => {
     sinon.restore();
     document.body.innerHTML = '';
+  });
+
+  it('renders the refreshing panel instead of tabs and cards until new data resolves', async () => {
+    let resolveCards;
+    const refreshState = sinon.stub().returns(new Promise((resolve) => { resolveCards = resolve; }));
+    const actionHandler = sinon.stub().resolves(true);
+    const el = makeInstance({
+      refreshState,
+      cardData: {
+        todoCards: [{ id: 7, title: 'Loaded card' }],
+        completedCards: [{ id: 2, title: 'Completed card' }],
+      },
+      actionHandler,
+      toDoCards: [{ id: 1, title: 'Cached card' }],
+    });
+    el.refreshCards();
+    await el.updateComplete;
+
+    expect(el.querySelector('.journey-loading-text').textContent).to.equal('Refreshing your journey...');
+    expect(el.querySelector('.journey-loader').getAttribute('aria-hidden')).to.equal('true');
+    expect(el.querySelectorAll('.journey-loader-step').length).to.equal(3);
+    expect(el.querySelector('[role="status"]').getAttribute('aria-busy')).to.equal('true');
+    expect(el.querySelector('.journey-board-status')).to.exist;
+    expect(el.querySelector('.journey-tabs')).to.equal(null);
+    expect(el.querySelector('.journey-board')).to.equal(null);
+    expect(el.querySelector('.journey-card-toggle')).to.equal(null);
+    expect(el.querySelector('.open-task-link')).to.equal(null);
+    expect(actionHandler.called).to.be.false;
+
+    resolveCards({ success: true });
+    await el.refreshPromise;
+    await el.updateComplete;
+
+    expect(el.querySelector('.journey-loader')).to.equal(null);
+    expect(el.querySelector('.journey-board-status')).to.equal(null);
+    expect(el.querySelector('.journey-card').classList.contains('recommended')).to.be.true;
+    expect(el.querySelector('.heading-l').textContent).to.equal('Loaded card');
+    expect(el.querySelectorAll('.journey-board-tab-btn')[1].textContent).to.contain('1');
+    el.querySelector('.journey-card-toggle').click();
+    await flushMicrotasks();
+    expect(actionHandler.calledOnceWithExactly(7, 'complete')).to.be.true;
+  });
+
+  it('renders the error and refresh button instead of tabs and cards when loading fails', async () => {
+    const errorLog = sinon.stub(console, 'error');
+    const error = new Error('Refresh failed');
+    let rejectCards;
+    const refreshState = sinon.stub().returns(new Promise((resolve, reject) => {
+      rejectCards = reject;
+    }));
+    const el = makeInstance({
+      refreshState,
+      toDoCards: [{ id: 1, title: 'Stale card' }],
+    });
+    el.refreshCards();
+    await el.updateComplete;
+
+    rejectCards(error);
+    await flushMicrotasks();
+    await el.updateComplete;
+
+    expect(el.querySelector('.journey-loader')).to.equal(null);
+    expect(el.querySelector('.journey-tabs')).to.equal(null);
+    expect(el.querySelector('.journey-board')).to.equal(null);
+    expect(el.querySelector('.journey-card')).to.equal(null);
+    expect(el.querySelector('[role="alert"] .heading-l').textContent).to.equal('Refresh needed');
+    expect(el.querySelector('[role="alert"] .body-s').textContent).to.equal("We couldn't confirm your latest journey state.");
+    expect(el.querySelector('.journey-board-refresh').textContent).to.contain('Refresh to continue');
+    expect(el.querySelector('.journey-board-refresh').classList.contains('outline')).to.be.true;
+    expect(el.querySelector('.journey-board-refresh').classList.contains('fill')).to.be.true;
+    expect(el.querySelector('.journey-board-refresh .btn-content .open-task-icon')).to.exist;
+    expect(errorLog.calledOnceWithExactly('Unable to load journey cards:', error)).to.be.true;
+  });
+
+  it('renders the loader before a manual refresh and prevents duplicate refreshes', async () => {
+    let resolveRefresh;
+    let el;
+    const refreshState = sinon.stub().callsFake(() => {
+      expect(el.querySelector('.journey-loader')).to.exist;
+      expect(el.loading).to.be.true;
+      expect(el.calculateCardData.called).to.be.false;
+      return new Promise((resolve) => { resolveRefresh = resolve; });
+    });
+    el = makeInstance({
+      refreshState,
+      cardData: { todoCards: [{ id: 2, title: 'New card' }], completedCards: [] },
+    });
+    el.refreshCards();
+    await el.updateComplete;
+    expect(el.querySelector('.journey-loading-text').textContent).to.equal('Preparing your journey...');
+    await flushMicrotasks();
+    const pendingRefresh = el.refreshPromise;
+    expect(el.refreshCards()).to.equal(pendingRefresh);
+    expect(refreshState.calledOnce).to.be.true;
+
+    resolveRefresh({ success: true });
+    await pendingRefresh;
+    await el.updateComplete;
+    expect(el.calculateCardData.calledOnce).to.be.true;
+    expect(el.querySelector('.heading-l').textContent).to.equal('New card');
+  });
+
+  it('removes an empty board on initial load without refreshing state', async () => {
+    const el = makeInstance({ initialize: true });
+    await el.updateComplete;
+    await el.refreshPromise;
+    expect(el.isConnected).to.be.false;
+    expect(el.refreshState.called).to.be.false;
   });
 
   it('renders cards with title, description and an open task link button', async () => {
@@ -89,10 +212,10 @@ describe('JourneyCards', () => {
     expect(cards[0].querySelector('.detail-m').textContent).to.equal('Suggested next');
   });
 
-  it('does not render a toggle button for never-completing cards on the default tab', async () => {
+  it('does not render a toggle button for completed never-completing cards on the default tab', async () => {
     const el = makeInstance({
       toDoCards: [
-        { id: 3, title: 'Evergreen', description: 'd', neverCompletesCard: true },
+        { id: 3, title: 'Evergreen', description: 'd', neverCompletesCard: true, completed: true },
       ],
     });
     await el.updateComplete;
@@ -119,7 +242,7 @@ describe('JourneyCards', () => {
     expect(toggle.textContent.trim()).to.contain('Undo');
   });
 
-  it('reverts the toggle label when the action handler reports failure', async () => {
+  it('replaces the board with the error panel when the action handler reports failure', async () => {
     const actionHandler = sinon.stub().resolves(false);
     const el = makeInstance({
       toDoCards: [{ id: 8, title: 'Title', description: 'd' }],
@@ -132,11 +255,15 @@ describe('JourneyCards', () => {
     await flushMicrotasks();
     await el.updateComplete;
 
-    expect(toggle.textContent.trim()).to.contain('Mark complete');
-    expect(toggle.hasAttribute('disabled')).to.be.false;
+    expect(toggle.isConnected).to.be.false;
+    expect(el.cardStates.get(8).disabled).to.be.false;
+    expect(el.querySelector('.journey-board')).to.equal(null);
+    expect(el.querySelector('.journey-tabs')).to.equal(null);
+    expect(el.querySelector('.journey-board-refresh')).to.exist;
   });
 
-  it('reverts the toggle label when the action handler throws', async () => {
+  it('replaces the board with the error panel when the action handler throws', async () => {
+    const errorLog = sinon.stub(console, 'error');
     const actionHandler = sinon.stub().rejects(new Error('network error'));
     const el = makeInstance({
       toDoCards: [{ id: 9, title: 'Title', description: 'd' }],
@@ -149,7 +276,11 @@ describe('JourneyCards', () => {
     await flushMicrotasks();
     await el.updateComplete;
 
-    expect(toggle.textContent.trim()).to.contain('Mark complete');
+    expect(toggle.isConnected).to.be.false;
+    expect(el.cardStates.get(9).disabled).to.be.false;
+    expect(el.querySelector('.journey-board-refresh')).to.exist;
+    expect(el.querySelector('.journey-board')).to.equal(null);
+    expect(errorLog.calledOnce).to.be.true;
   });
 
   it('ignores toggle clicks while a request is already in flight', async () => {
@@ -177,42 +308,7 @@ describe('JourneyCards', () => {
     expect(toggle.hasAttribute('disabled')).to.be.false;
   });
 
-  it('disables every card toggle on the board while a request is in flight and re-enables them after', async () => {
-    let resolveAction;
-    const actionHandler = sinon.stub().returns(new Promise((resolve) => { resolveAction = resolve; }));
-    const el = makeInstance({
-      toDoCards: [
-        { id: 20, title: 'Card A', description: 'd' },
-        { id: 21, title: 'Card B', description: 'd' },
-        { id: 22, title: 'Card C', description: 'd' },
-      ],
-      actionHandler,
-    });
-    await el.updateComplete;
-
-    const toggles = el.querySelectorAll('.journey-card-toggle');
-    expect(toggles.length).to.equal(3);
-
-    toggles[0].click();
-    await el.updateComplete;
-
-    toggles.forEach((toggle) => {
-      expect(toggle.hasAttribute('disabled')).to.be.true;
-    });
-
-    resolveAction(true);
-    await flushMicrotasks();
-    await el.updateComplete;
-
-    toggles.forEach((toggle) => {
-      expect(toggle.hasAttribute('disabled')).to.be.false;
-    });
-    expect(toggles[0].textContent.trim()).to.contain('Undo');
-    expect(toggles[1].textContent.trim()).to.contain('Mark complete');
-    expect(toggles[2].textContent.trim()).to.contain('Mark complete');
-  });
-
-  it('re-enables every card toggle on the board when the action handler reports failure', async () => {
+  it('removes all cards and controls when one card action fails', async () => {
     const actionHandler = sinon.stub().resolves(false);
     const el = makeInstance({
       toDoCards: [
@@ -228,10 +324,99 @@ describe('JourneyCards', () => {
     await flushMicrotasks();
     await el.updateComplete;
 
-    toggles.forEach((toggle) => {
-      expect(toggle.hasAttribute('disabled')).to.be.false;
-      expect(toggle.textContent.trim()).to.contain('Mark complete');
+    expect(el.querySelector('.journey-card-toggle')).to.equal(null);
+    expect(el.querySelector('.journey-card')).to.equal(null);
+    expect(el.querySelector('.open-task-link')).to.equal(null);
+    expect(el.querySelector('.journey-board-tab-btn')).to.equal(null);
+    expect(el.querySelector('.journey-board-refresh')).to.exist;
+  });
+
+  it('refreshes state after a failed action without repeating that action', async () => {
+    let resolveRefresh;
+    const refreshState = sinon.stub().returns(new Promise((resolve) => { resolveRefresh = resolve; }));
+    const actionHandler = sinon.stub().resolves(false);
+    const el = makeInstance({
+      toDoCards: [{ id: 1, title: 'Cached card' }],
+      actionHandler,
+      refreshState,
+      cardData: {
+        todoCards: [{ id: 2, title: 'Next card' }],
+        completedCards: [{ id: 1, title: 'Completed card' }],
+      },
     });
+    await el.updateComplete;
+    el.querySelector('.journey-card-toggle').click();
+    await flushMicrotasks();
+    await el.updateComplete;
+
+    const refreshButton = el.querySelector('.journey-board-refresh');
+    refreshButton.click();
+    refreshButton.click();
+    await flushMicrotasks();
+    await el.updateComplete;
+    expect(refreshState.calledOnce).to.be.true;
+    expect(actionHandler.calledOnce).to.be.true;
+    expect(el.querySelector('.journey-loader')).to.exist;
+    expect(el.querySelector('.journey-board')).to.equal(null);
+    expect(el.querySelector('.journey-tabs')).to.equal(null);
+    expect(el.querySelector('.journey-board-refresh')).to.equal(null);
+
+    resolveRefresh({ success: true });
+    await el.refreshPromise;
+    await el.updateComplete;
+    expect(el.querySelector('.journey-board-status')).to.equal(null);
+    expect(el.querySelector('.heading-l').textContent).to.equal('Next card');
+    expect(actionHandler.calledOnce).to.be.true;
+  });
+
+  it('keeps the error panel when the recovery refresh also fails', async () => {
+    sinon.stub(console, 'error');
+    const refreshState = sinon.stub().rejects(new Error('Still unavailable'));
+    const el = makeInstance({
+      toDoCards: [{ id: 1, title: 'Cached card' }],
+      actionHandler: sinon.stub().resolves(false),
+      refreshState,
+    });
+    await el.updateComplete;
+    el.querySelector('.journey-card-toggle').click();
+    await flushMicrotasks();
+    el.querySelector('.journey-board-refresh').click();
+    await flushMicrotasks();
+    await el.updateComplete;
+
+    expect(refreshState.calledOnce).to.be.true;
+    expect(el.querySelector('.journey-board')).to.equal(null);
+    expect(el.querySelector('.journey-tabs')).to.equal(null);
+    expect(el.querySelector('.journey-board-refresh')).to.exist;
+    expect(el.querySelector('.journey-loader')).to.equal(null);
+  });
+
+  it('ignores a late action response after a recovery refresh has replaced the board', async () => {
+    let resolveOldAction;
+    const actionHandler = sinon.stub();
+    actionHandler.withArgs(1, 'complete').returns(new Promise((resolve) => { resolveOldAction = resolve; }));
+    actionHandler.withArgs(2, 'complete').resolves(false);
+    const el = makeInstance({
+      toDoCards: [{ id: 1, title: 'First card' }, { id: 2, title: 'Second card' }],
+      actionHandler,
+      cardData: {
+        todoCards: [{ id: 3, title: 'Refreshed card' }],
+        completedCards: [],
+      },
+    });
+    await el.updateComplete;
+    const toggles = el.querySelectorAll('.journey-card-toggle');
+    toggles[0].click();
+    toggles[1].click();
+    await flushMicrotasks();
+    el.querySelector('.journey-board-refresh').click();
+    await flushMicrotasks();
+
+    resolveOldAction(false);
+    await flushMicrotasks();
+    await el.updateComplete;
+    expect(el.querySelector('.heading-l').textContent).to.equal('Refreshed card');
+    expect(el.querySelector('.journey-board-status')).to.equal(null);
   });
 
   it('rewrites action links for cards on the completed tab even though it is not in the DOM at page load', async () => {
@@ -250,6 +435,67 @@ describe('JourneyCards', () => {
     expect(link.getAttribute('href')).to.equal('https://partners.stage.adobe.com/task');
   });
 
+  [[], [{ id: 3, title: 'Evergreen', neverCompletesCard: true }]].forEach((completedCards) => {
+    it(`disables the completed tab with ${completedCards.length ? 'only never-completing' : 'no completed'} cards`, async () => {
+      const el = makeInstance({
+        toDoCards: [{ id: 1, title: 'To do card' }],
+        completedCards,
+        tab: 1,
+      });
+      await el.updateComplete;
+
+      const completedTabBtn = el.querySelectorAll('.journey-board-tab-btn')[1];
+      expect(completedTabBtn.textContent).to.contain('Completed (0)');
+      expect(completedTabBtn.disabled).to.be.true;
+      expect(completedTabBtn.getAttribute('aria-disabled')).to.equal('true');
+
+      completedTabBtn.click();
+      el.setTab(1);
+      await el.updateComplete;
+
+      expect(el.tab).to.equal(0);
+      expect(el.querySelector('.heading-l').textContent).to.equal('To do card');
+    });
+  });
+
+  it('enables the completed tab when completed cards become available', async () => {
+    const el = makeInstance({ toDoCards: [{ id: 1, title: 'To do card' }] });
+    await el.updateComplete;
+    const completedTabBtn = el.querySelectorAll('.journey-board-tab-btn')[1];
+    expect(completedTabBtn.disabled).to.be.true;
+
+    el.completedCards = [{ id: 2, title: 'Completed card' }];
+    await el.updateComplete;
+
+    expect(completedTabBtn.disabled).to.be.false;
+    expect(completedTabBtn.getAttribute('aria-disabled')).to.equal('false');
+    completedTabBtn.click();
+    await el.updateComplete;
+    expect(el.tab).to.equal(1);
+    expect(el.querySelector('.heading-l').textContent).to.equal('Completed card');
+  });
+
+  it('returns to the to-do tab when refreshed data has no completed cards', async () => {
+    const el = makeInstance({
+      toDoCards: [{ id: 1, title: 'To do card' }],
+      completedCards: [{ id: 2, title: 'Completed card' }],
+      tab: 1,
+    });
+    await el.updateComplete;
+    expect(el.tab).to.equal(1);
+
+    el.calculateCardData.returns({
+      todoCards: [{ id: 3, title: 'Refreshed to do card' }],
+      completedCards: [],
+    });
+    await el.refreshCards();
+    await el.updateComplete;
+
+    expect(el.tab).to.equal(0);
+    expect(el.querySelectorAll('.journey-board-tab-btn')[1].disabled).to.be.true;
+    expect(el.querySelector('.heading-l').textContent).to.equal('Refreshed to do card');
+  });
+
   it('switches tabs and renders the completed cards list', async () => {
     const el = makeInstance({
       toDoCards: [{ id: 1, title: 'To do card', description: 'd' }],
@@ -257,7 +503,7 @@ describe('JourneyCards', () => {
     });
     await el.updateComplete;
 
-    expect(el.querySelector('.journey-board-tab-btn[variant="primary"]').textContent).to.contain('To Do');
+    expect(el.querySelector('.journey-board-tab-btn[variant="primary"]').textContent).to.contain('To do');
 
     const completedTabBtn = el.querySelectorAll('.journey-board-tab-btn')[1];
     expect(completedTabBtn.textContent).to.contain('Completed');
@@ -290,5 +536,104 @@ describe('JourneyCards', () => {
     const cards = el.querySelectorAll('.journey-card');
     expect(cards.length).to.equal(1);
     expect(cards[0].querySelector('.heading-l').textContent).to.equal('Completed card');
+  });
+
+  describe('runtime requests owned by the component', () => {
+    let originalIms;
+    let originalImsReady;
+    let originalUrl;
+
+    beforeEach(() => {
+      originalIms = window.adobeIMS;
+      originalImsReady = window.dxpImsReady;
+      originalUrl = window.location.href;
+      window.adobeIMS = { getAccessToken: () => ({ token: 'test-ims-token' }) };
+      window.dxpImsReady = true;
+      window.history.replaceState({}, '', '/digitalexperience/');
+      document.cookie = 'partner_user_state=; Path=/; Max-Age=0;';
+    });
+
+    afterEach(() => {
+      window.adobeIMS = originalIms;
+      window.dxpImsReady = originalImsReady;
+      window.history.replaceState({}, '', originalUrl);
+      document.cookie = 'partner_user_state=; Path=/; Max-Age=0;';
+    });
+
+    it('renders existing cookie state without a request, then refreshes only when the button is clicked', async () => {
+      const el = document.createElement('journey-cards');
+      el.blockData = { localizedText };
+      el.segment = 'user-solution';
+      el.handleUserAction = sinon.stub().resolves(false);
+      const fetchStub = sinon.stub(window, 'fetch').callsFake(async () => {
+        expect(el.querySelector('.journey-loader')).to.exist;
+        expect(el.querySelector('.journey-board')).to.equal(null);
+        document.cookie = 'partner_user_state={"DXP":{"completedCards":[1]}}; Path=/';
+        return new Response(JSON.stringify('User state refreshed'), { status: 200 });
+      });
+      document.body.append(el);
+      await el.updateComplete;
+      await el.refreshPromise;
+      await el.updateComplete;
+
+      expect(fetchStub.called).to.be.false;
+      expect(el.completedCards).to.deep.equal([]);
+      expect(el.querySelector('.journey-card')).to.exist;
+      el.querySelector('.journey-card-toggle').click();
+      await flushMicrotasks();
+      await el.updateComplete;
+      expect(fetchStub.called).to.be.false;
+      el.querySelector('.journey-board-refresh').click();
+      await el.refreshPromise;
+      await el.updateComplete;
+
+      expect(fetchStub.calledOnce).to.be.true;
+      expect(JSON.parse(fetchStub.firstCall.args[1].body).action).to.equal('refreshPartnerUserState');
+      expect(el.completedCards.map((card) => card.id)).to.deep.equal([1]);
+      expect(el.toDoCards.some((card) => card.id === 1)).to.be.false;
+      expect(el.querySelector('.journey-loader')).to.equal(null);
+      expect(el.querySelector('.journey-card')).to.exist;
+    });
+
+    [['complete', 'cardCompleted'], ['undo', 'cardUndo']].forEach(([action, runtimeAction]) => {
+      it(`sends ${runtimeAction} with numeric card ids and accepts a JSON string response`, async () => {
+        const fetchStub = sinon.stub(window, 'fetch')
+          .resolves(new Response(JSON.stringify('Card completed'), { status: 200 }));
+        const el = makeInstance();
+
+        expect(await el.handleUserAction('7', action)).to.be.true;
+        expect(fetchStub.calledOnce).to.be.true;
+        const body = JSON.parse(fetchStub.firstCall.args[1].body);
+        expect(body.action).to.equal(runtimeAction);
+        expect(body.stateUpdates).to.deep.equal({ cards: [7] });
+      });
+    });
+
+    [400, 403, 404, 500, 502, 503].forEach((status) => {
+      it(`shows recovery instead of stale cards when the refresh returns HTTP ${status}`, async () => {
+        sinon.stub(console, 'error');
+        const fetchStub = sinon.stub(window, 'fetch')
+          .resolves(new Response(JSON.stringify({ error: 'Refresh failed' }), { status }));
+        const el = document.createElement('journey-cards');
+        el.blockData = { localizedText };
+        el.segment = 'user-solution';
+        const calculate = sinon.spy(el, 'calculateCardData');
+        document.body.append(el);
+        await el.updateComplete;
+        await el.refreshPromise;
+        await el.updateComplete;
+        expect(fetchStub.called).to.be.false;
+        calculate.resetHistory();
+
+        await el.refreshCards();
+        await el.updateComplete;
+
+        expect(fetchStub.calledOnce).to.be.true;
+        expect(calculate.called).to.be.false;
+        expect(el.querySelector('.journey-loader')).to.equal(null);
+        expect(el.querySelector('.journey-board')).to.equal(null);
+        expect(el.querySelector('.journey-board-refresh')).to.exist;
+      });
+    });
   });
 });
