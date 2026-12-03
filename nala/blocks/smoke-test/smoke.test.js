@@ -512,13 +512,15 @@ test.describe('Validate Partner Directory pages', () => {
     await test.step('Click View button and verify asset opens successfully', async () => {
       const viewButton = smokeTest.viewAssetButton;
       await viewButton.waitFor({ state: 'visible', timeout: 30000 });
+
+      const context = page.context();
       const [newPage, pdfRequest] = await Promise.all([
-        page.context().waitForEvent('page'),
-        page.waitForRequest(
-          (request) => request.url().includes(data.expectedURL),
-          { timeout: 30000 },
+        context.waitForEvent('page', { timeout: 30000 }),
+        context.waitForEvent(
+          'request',
+          { predicate: (request) => request.url().includes(data.expectedURL), timeout: 30000 },
         ),
-        viewButton.click({ force: true }),
+        viewButton.click(),
       ]);
 
       expect(newPage).toBeTruthy();
