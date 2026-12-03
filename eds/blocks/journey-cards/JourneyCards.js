@@ -290,7 +290,7 @@ export default class JourneyCards extends LitElement {
   render() {
     if (this.loading) {
       return html`
-        <div class="journey-board-status" role="status" aria-live="polite" aria-busy="true">
+        <div class="journey-board-status loading" role="status" aria-live="polite" aria-busy="true">
           <div class="journey-loader" aria-hidden="true">
             <span class="journey-loader-step"></span>
             <span class="journey-loader-step"></span>
@@ -303,7 +303,7 @@ export default class JourneyCards extends LitElement {
         </div>
       `;
     }
-    if (this.loadError) {
+    if (!this.loadError) {
       return html`
         <div class="journey-board-status">
           <div role="alert">
