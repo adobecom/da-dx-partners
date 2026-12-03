@@ -48,7 +48,7 @@ export default class JourneyCards extends LitElement {
   }
 
   firstUpdated() {
-    this.refreshCards();
+    this.refreshPromise = this.loadCardData();
   }
 
   // eslint-disable-next-line class-methods-use-this
@@ -69,16 +69,16 @@ export default class JourneyCards extends LitElement {
     return !!result?.success;
   }
 
-  async loadCardData() {
+  async loadCardData({ refresh = false } = {}) {
     try {
       await this.updateComplete;
       const [result] = await Promise.all([
-        this.refreshState(),
+        refresh ? this.refreshState() : null,
         import(`${miloLibs}/features/spectrum-web-components/dist/theme.js`),
         import(`${miloLibs}/features/spectrum-web-components/dist/button.js`),
         import(`${miloLibs}/features/spectrum-web-components/dist/button-group.js`),
       ]);
-      if (!result?.success) {
+      if (refresh && !result?.success) {
         throw result?.error || new Error(result?.errorText || 'Unable to refresh partner user state');
       }
       const { todoCards, completedCards } = this.calculateCardData();
@@ -105,7 +105,7 @@ export default class JourneyCards extends LitElement {
     this.loading = true;
     this.loadError = false;
     this.refreshVersion += 1;
-    this.refreshPromise = this.loadCardData();
+    this.refreshPromise = this.loadCardData({ refresh: true });
     return this.refreshPromise;
   }
 

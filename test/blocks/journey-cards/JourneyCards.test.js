@@ -39,7 +39,7 @@ function makeInstance({
   completedCards = [],
   actionHandler = null,
   tab = 0,
-  autoRefresh = false,
+  initialize = false,
   refreshState = sinon.stub().resolves({ success: true }),
   cardData = { todoCards: toDoCards, completedCards },
 } = {}) {
@@ -51,7 +51,7 @@ function makeInstance({
   el.tab = tab;
   el.refreshState = refreshState;
   el.calculateCardData = sinon.stub().returns(cardData);
-  if (!autoRefresh) {
+  if (!initialize) {
     sinon.stub(el, 'firstUpdated');
     el.loading = false;
   }
@@ -74,7 +74,6 @@ describe('JourneyCards', () => {
     const refreshState = sinon.stub().returns(new Promise((resolve) => { resolveCards = resolve; }));
     const actionHandler = sinon.stub().resolves(true);
     const el = makeInstance({
-      autoRefresh: true,
       refreshState,
       cardData: {
         todoCards: [{ id: 7, title: 'Loaded card' }],
@@ -83,6 +82,7 @@ describe('JourneyCards', () => {
       actionHandler,
       toDoCards: [{ id: 1, title: 'Cached card' }],
     });
+    el.refreshCards();
     await el.updateComplete;
 
     expect(el.querySelector('.journey-loading-text').textContent).to.equal('Refreshing your journey...');
@@ -118,10 +118,10 @@ describe('JourneyCards', () => {
       rejectCards = reject;
     }));
     const el = makeInstance({
-      autoRefresh: true,
       refreshState,
       toDoCards: [{ id: 1, title: 'Stale card' }],
     });
+    el.refreshCards();
     await el.updateComplete;
 
     rejectCards(error);
@@ -141,7 +141,7 @@ describe('JourneyCards', () => {
     expect(errorLog.calledOnceWithExactly('Unable to load journey cards:', error)).to.be.true;
   });
 
-  it('renders the initial loader before starting refresh and prevents duplicate refreshes', async () => {
+  it('renders the loader before a manual refresh and prevents duplicate refreshes', async () => {
     let resolveRefresh;
     let el;
     const refreshState = sinon.stub().callsFake(() => {
@@ -151,10 +151,10 @@ describe('JourneyCards', () => {
       return new Promise((resolve) => { resolveRefresh = resolve; });
     });
     el = makeInstance({
-      autoRefresh: true,
       refreshState,
       cardData: { todoCards: [{ id: 2, title: 'New card' }], completedCards: [] },
     });
+    el.refreshCards();
     await el.updateComplete;
     expect(el.querySelector('.journey-loading-text').textContent).to.equal('Preparing your journey...');
     await flushMicrotasks();
@@ -169,11 +169,12 @@ describe('JourneyCards', () => {
     expect(el.querySelector('.heading-l').textContent).to.equal('New card');
   });
 
-  it('removes an empty board after refreshing state', async () => {
-    const el = makeInstance({ autoRefresh: true });
+  it('removes an empty board on initial load without refreshing state', async () => {
+    const el = makeInstance({ initialize: true });
     await el.updateComplete;
     await el.refreshPromise;
     expect(el.isConnected).to.be.false;
+    expect(el.refreshState.called).to.be.false;
   });
 
   it('renders cards with title, description and an open task link button', async () => {
@@ -559,10 +560,11 @@ describe('JourneyCards', () => {
       document.cookie = 'partner_user_state=; Path=/; Max-Age=0;';
     });
 
-    it('starts the runtime request after rendering the loader and calculates from refreshed cookies', async () => {
+    it('renders existing cookie state without a request, then refreshes only when the button is clicked', async () => {
       const el = document.createElement('journey-cards');
       el.blockData = { localizedText };
       el.segment = 'user-solution';
+      el.handleUserAction = sinon.stub().resolves(false);
       const fetchStub = sinon.stub(window, 'fetch').callsFake(async () => {
         expect(el.querySelector('.journey-loader')).to.exist;
         expect(el.querySelector('.journey-board')).to.equal(null);
@@ -571,6 +573,17 @@ describe('JourneyCards', () => {
       });
       document.body.append(el);
       await el.updateComplete;
+      await el.refreshPromise;
+      await el.updateComplete;
+
+      expect(fetchStub.called).to.be.false;
+      expect(el.completedCards).to.deep.equal([]);
+      expect(el.querySelector('.journey-card')).to.exist;
+      el.querySelector('.journey-card-toggle').click();
+      await flushMicrotasks();
+      await el.updateComplete;
+      expect(fetchStub.called).to.be.false;
+      el.querySelector('.journey-board-refresh').click();
       await el.refreshPromise;
       await el.updateComplete;
 
@@ -608,6 +621,11 @@ describe('JourneyCards', () => {
         document.body.append(el);
         await el.updateComplete;
         await el.refreshPromise;
+        await el.updateComplete;
+        expect(fetchStub.called).to.be.false;
+        calculate.resetHistory();
+
+        await el.refreshCards();
         await el.updateComplete;
 
         expect(fetchStub.calledOnce).to.be.true;

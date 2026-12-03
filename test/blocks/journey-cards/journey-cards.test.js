@@ -145,35 +145,19 @@ describe('tiles block logic', () => {
     expect(app.querySelector('.journey-card')).to.exist;
   });
 
-  it('waits for refreshed state before calculating or rendering cards', async () => {
-    document.cookie = 'partner_user_state={"DXP":{"completedCards":[]}}; Path=/';
-    let resolveRefresh;
-    const refreshState = sinon.stub(JourneyCards.prototype, 'refreshState')
-      .returns(new Promise((resolve) => { resolveRefresh = resolve; }));
+  it('calculates initial cards from the existing cookie without refreshing state', async () => {
+    document.cookie = 'partner_user_state={"DXP":{"completedCards":[1]}}; Path=/';
+    const refreshState = sinon.stub(JourneyCards.prototype, 'refreshState');
     const calculate = sinon.spy(JourneyCards.prototype, 'calculateCardData');
     const host = document.createElement('div');
     document.body.append(host);
 
     const app = await init(host, { segment: 'user-solution' });
-    await app.updateComplete;
-    await Promise.resolve();
-
-    expect(app.querySelector('.journey-loader')).to.exist;
-    expect(refreshState.calledOnce).to.be.true;
-    expect(calculate.called).to.be.false;
-    expect(app.toDoCards).to.deep.equal([]);
-    expect(app.completedCards).to.deep.equal([]);
-    expect(app.querySelector('.journey-loading-text').textContent).to.equal('Preparing your journey...');
-    expect(app.querySelector('.journey-tabs')).to.equal(null);
-    expect(app.querySelector('.journey-board')).to.equal(null);
-
-    document.cookie = 'partner_user_state={"DXP":{"completedCards":[1]}}; Path=/';
-    resolveRefresh({ success: true });
     await app.refreshPromise;
     await Promise.resolve();
     await app.updateComplete;
 
-    expect(refreshState.calledOnce).to.be.true;
+    expect(refreshState.called).to.be.false;
     expect(calculate.calledOnce).to.be.true;
     expect(app.completedCards.map((card) => card.id)).to.deep.equal([1]);
     expect(app.toDoCards.some((card) => card.id === 1)).to.be.false;
@@ -194,6 +178,8 @@ describe('tiles block logic', () => {
 
     const app = await init(host, { segment: 'user-solution' });
     await app.refreshPromise;
+    calculate.resetHistory();
+    await app.refreshCards();
     await Promise.resolve();
     await app.updateComplete;
 
@@ -209,8 +195,7 @@ describe('tiles block logic', () => {
     sinon.stub(console, 'error');
     document.cookie = 'partner_user_state={"DXP":{"completedCards":[]}}; Path=/';
     const refreshState = sinon.stub(JourneyCards.prototype, 'refreshState');
-    refreshState.onFirstCall().resolves({ success: false, status: 503 });
-    refreshState.onSecondCall().callsFake(async () => {
+    refreshState.callsFake(async () => {
       document.cookie = 'partner_user_state={"DXP":{"completedCards":[1]}}; Path=/';
       return { success: true };
     });
@@ -221,7 +206,11 @@ describe('tiles block logic', () => {
     await app.refreshPromise;
     await Promise.resolve();
     await app.updateComplete;
-    expect(app.toDoCards).to.deep.equal([]);
+    expect(refreshState.called).to.be.false;
+    app.handleUserAction = sinon.stub().resolves(false);
+    app.querySelector('.journey-card-toggle').click();
+    await new Promise((resolve) => { setTimeout(resolve); });
+    await app.updateComplete;
     expect(app.querySelector('.journey-board')).to.equal(null);
     expect(app.querySelector('.journey-tabs')).to.equal(null);
 
@@ -231,7 +220,7 @@ describe('tiles block logic', () => {
     await Promise.resolve();
     await app.updateComplete;
 
-    expect(refreshState.calledTwice).to.be.true;
+    expect(refreshState.calledOnce).to.be.true;
     expect(app.completedCards.map((card) => card.id)).to.deep.equal([1]);
     expect(app.toDoCards.some((card) => card.id === 1)).to.be.false;
     expect(app.querySelector('.journey-board-status')).to.equal(null);
