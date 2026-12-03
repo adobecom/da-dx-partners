@@ -305,7 +305,7 @@ export default class JourneyCards extends LitElement {
     }
     if (this.loadError) {
       return html`
-        <div class="journey-board-status  loading" daa-lh="Journey board | load error">
+        <div class="journey-board-status" daa-lh="Journey board | load error">
           <div role="alert">
             <h3 class="heading-l">${this.blockData.localizedText['{{cards-load-error-title}}']}</h3>
             <p class="body-s">${this.blockData.localizedText['{{cards-load-error}}']}</p>
