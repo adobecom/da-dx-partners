@@ -271,8 +271,10 @@ test.describe('Search Page Trainings', () => {
     let initialResultsCount;
 
     await test.step('Record initial number of trainings', async () => {
-      initialResultsCount = await trainingPage.getCardsResultsCount();
-      expect(initialResultsCount).toBeGreaterThan(0);
+      await expect(async () => {
+        initialResultsCount = await trainingPage.getCardsResultsCount();
+        expect(initialResultsCount).toBeGreaterThan(0);
+      }).toPass({ timeout: 10000, intervals: [500, 1000] });
     });
 
     await test.step('Search with first keyword and verify no results', async () => {
