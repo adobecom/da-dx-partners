@@ -290,7 +290,7 @@ export default class JourneyCards extends LitElement {
   render() {
     if (this.loading) {
       return html`
-        <div class="journey-board-status loading" role="status" aria-live="polite" aria-busy="true">
+        <div class="journey-board-status loading" role="status" aria-live="polite" aria-busy="true"  daa-lh="Journey board | loading">
           <div class="journey-loader" aria-hidden="true">
             <span class="journey-loader-step"></span>
             <span class="journey-loader-step"></span>
@@ -303,14 +303,14 @@ export default class JourneyCards extends LitElement {
         </div>
       `;
     }
-    if (!this.loadError) {
+    if (this.loadError) {
       return html`
-        <div class="journey-board-status">
+        <div class="journey-board-status  loading" daa-lh="Journey board | load error">
           <div role="alert">
             <h3 class="heading-l">${this.blockData.localizedText['{{cards-load-error-title}}']}</h3>
             <p class="body-s">${this.blockData.localizedText['{{cards-load-error}}']}</p>
           </div>
-          <button class="con-button outline fill journey-board-refresh" type="button" @click="${this.refreshCards}">
+          <button class="con-button outline fill journey-board-refresh" type="button" @click="${this.refreshCards}" daa-ll="Journey board | refresh cards">
             <span class="btn-content">
               ${this.blockData.localizedText['{{refresh-cards}}']}
               <img class="journey-card-btn-icon open-task-icon" src="/eds/img/icons/open-task-arrow.svg" alt="" aria-hidden="true" width="14" height="14" />
