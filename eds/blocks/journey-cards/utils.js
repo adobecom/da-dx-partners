@@ -57,12 +57,12 @@ export function getCurrentJourneyCompletedCards({
   });
   return completedCardsDetails;
 }
-function getOptionalBranchIds(path) {
+function getOptionalBranchIds(path, completedCardIds) {
   const seenConditions = new Set();
   const optionalBranchIds = new Set();
 
   path.forEach((card) => {
-    if (card.condition == null) return;
+    if (card.condition == null || completedCardIds.has(card.id)) return;
 
     const conditionId = Number(card.condition);
 
@@ -85,7 +85,7 @@ export function getCurrentJourneyToDoCards({
   const path = getJourneyPathForSegment(segment, paths);
   if (!path) return [];
 
-  const optionalBranchIds = getOptionalBranchIds(path);
+  const optionalBranchIds = getOptionalBranchIds(path, completedCardIds);
   const eligibleCards = [];
   const completedFallbackCards = [];
   path.forEach((journeyCard) => {
