@@ -120,8 +120,6 @@ export function getCurrentJourneyToDoCards({
   const optionalCards = eligibleCards.filter((card) => card.optional);
   // adds second branch only if there is already enough space
   // which prevents that second branch removes already started journey
-  // but when one more branch is unlocked it would remove the started journey
-  // because the first branch has prio
   const selectedCards = new Set(
     [...requiredCards, ...optionalCards].slice(0, maxCards),
   );
