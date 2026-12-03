@@ -111,5 +111,17 @@ export default {
         seeTrainingURL: 'https://partners.stage.adobe.com/digitalexperience/training/certifications/certificationmock-trainig-5.html',
       },
     },
+    {
+      tcid: '8',
+      name: '@on-demand-trainings-excluded-trainings-not-shown',
+      path: '/digitalexperience/drafts/automation/regression/on-demand-trainings#',
+      tags: '@da-dx-training @da-dx-on-demand-trainings @regression @circleCi',
+      data: {
+        partnerLevel: 'dxp-platinum:',
+        firstSearchKeyword: 'Automation Regression: Excluded Training on stage',
+        secondSearchKeyword: 'Adobe Target: Introduction to Hybrid client- and Server-side Implementations',
+        noResultsMessage: 'No Results Found',
+      },
+    },
   ],
 };

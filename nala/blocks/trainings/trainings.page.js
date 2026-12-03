@@ -20,6 +20,40 @@ export default class TrainingPage extends SearchPage {
     this.partnerCardsCollection = page.locator('.partner-cards-collection:not(.layout-4-up)');
     this.partnerCollectionCards = this.partnerCardsCollection.locator('single-partner-card.card-wrapper');
     this.partnerCollectionCardTitles = this.partnerCardsCollection.locator('.card-title');
+    this.cardsResultsCount = page.locator('.partner-cards-cards-results strong').first();
+    this.sidebarClearAllButton = page.locator('button.sidebar-clear-btn[aria-label="Clear all"]');
+    this.cardCollectionSearchInput = page.locator('input.input[type="search"][aria-label="Search"]');
+    this.noResults = page.locator('.no-results').first();
+    this.noResultsTitle = this.noResults.locator('.no-results-title');
+    this.noResultsDescription = this.noResults.locator('.no-results-description');
+  }
+
+  async getCardsResultsCount() {
+    await expect(this.cardsResultsCount).toHaveText(/^\s*\d+\s*$/, { timeout: 30000 });
+    return Number((await this.cardsResultsCount.textContent()).trim());
+  }
+
+  async verifyCardsResultsCount(expectedCount) {
+    await expect(this.cardsResultsCount).toHaveText(String(expectedCount), { timeout: 30000 });
+  }
+
+  async searchCardCollectionInput(keyword) {
+    await expect(this.cardCollectionSearchInput).toBeVisible({ timeout: 30000 });
+    await this.cardCollectionSearchInput.fill(keyword);
+    await this.cardCollectionSearchInput.press('Enter');
+  }
+
+  async clearAllCardCollectionFilters() {
+    await expect(this.sidebarClearAllButton).toBeVisible({ timeout: 30000 });
+    await this.sidebarClearAllButton.click();
+    await expect(this.cardCollectionSearchInput).toHaveValue('', { timeout: 10000 });
+  }
+
+  async verifyNoResultsShown(noResultsMessage) {
+    await this.verifyCardsResultsCount(0);
+    await expect(this.noResults).toBeVisible({ timeout: 30000 });
+    await expect(this.noResultsTitle).toHaveText(noResultsMessage);
+    await expect(this.noResultsDescription).toBeVisible();
   }
 
   async getCardTitleAtIndex(index) {
