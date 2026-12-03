@@ -21,6 +21,11 @@
   text-align: center;
 }
 
+.journey-board-status.loading {
+  justify-content: flex-start;
+  min-height: 870px;
+}
+
 .journey-board-status p {
   margin: 0;
   text-align: center;
