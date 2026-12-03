@@ -64,6 +64,52 @@ describe('tiles block logic', () => {
     expect(cards).to.deep.equal([]);
   });
 
+  it('promotes card 35 after card 32 is completed and preserves journey order', () => {
+    const cards = getCurrentJourneyToDoCards({
+      segment: 'user-technology',
+      completedCardIds: new Set([1, 3, 2, 15, 58, 28, 29, 31, 32]),
+    });
+
+    expect(cards.map((card) => card.id)).to.deep.equal([6, 8, 18, 23, 13, 20, 35, 33, 59]);
+    expect(cards.find((card) => card.id === 35).optional).to.be.false;
+  });
+
+  [
+    { completed: [1], expected: [2, 5], optional: [3, 4] },
+    { completed: [1, 2], expected: [3, 5], optional: [4] },
+    { completed: [1, 2, 3], expected: [4, 5], optional: [] },
+    { completed: [1, 3], expected: [2, 5], optional: [4] },
+  ].forEach(({ completed, expected, optional }) => {
+    it(`prioritizes only the first incomplete sibling with completed cards ${completed}`, () => {
+      const options = {
+        segment: 'demo',
+        completedCardIds: new Set(completed),
+        paths: {
+          demo: [
+            { id: 1, condition: null },
+            { id: 2, condition: '1' },
+            { id: 3, condition: '1' },
+            { id: 4, condition: '1' },
+            { id: 5, condition: null },
+          ],
+        },
+        cardDetails: {
+          1: { id: 1 },
+          2: { id: 2 },
+          3: { id: 3 },
+          4: { id: 4 },
+          5: { id: 5 },
+        },
+      };
+      const cards = getCurrentJourneyToDoCards({ ...options, maxCards: 2 });
+      expect(cards.map((card) => card.id)).to.deep.equal(expected);
+
+      const allEligibleCards = getCurrentJourneyToDoCards(options);
+      expect(allEligibleCards.filter((card) => card.optional).map((card) => card.id))
+        .to.deep.equal(optional);
+    });
+  });
+
   it('returns completed card details that exist in the segment path', () => {
     const cards = getCurrentJourneyCompletedCards({
       segment: 'demo',
