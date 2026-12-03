@@ -39,6 +39,7 @@ function makeInstance({
   completedCards = [],
   actionHandler = null,
   tab = 0,
+  segment,
   initialize = false,
   refreshState = sinon.stub().resolves({ success: true }),
   cardData = { todoCards: toDoCards, completedCards },
@@ -49,6 +50,7 @@ function makeInstance({
   el.completedCards = completedCards;
   if (actionHandler) el.handleUserAction = actionHandler;
   el.tab = tab;
+  el.segment = segment;
   el.refreshState = refreshState;
   el.calculateCardData = sinon.stub().returns(cardData);
   if (!initialize) {
@@ -536,6 +538,100 @@ describe('JourneyCards', () => {
     const cards = el.querySelectorAll('.journey-card');
     expect(cards.length).to.equal(1);
     expect(cards[0].querySelector('.heading-l').textContent).to.equal('Completed card');
+  });
+
+  describe('completed-card analytics', () => {
+    beforeEach(() => {
+      document.cookie = 'partner_user_state={"DXP":{"completedCards":[1]}}; Path=/';
+    });
+
+    afterEach(() => {
+      document.cookie = 'partner_user_state=; Path=/; Max-Age=0;';
+    });
+
+    it('reads the latest journey count after complete and undo without changing displayed cards', async () => {
+      const actionHandler = sinon.stub().callsFake(async (cardId, action) => {
+        const completedCards = action === 'complete' ? [1, 3, 15, 99] : [1, 99];
+        document.cookie = `partner_user_state=${JSON.stringify({ DXP: { completedCards } })}; Path=/`;
+        return true;
+      });
+      const el = makeInstance({
+        initialize: true,
+        segment: 'user-technology',
+        cardData: {
+          todoCards: [{ id: 35, title: 'Current card' }],
+          completedCards: [{ id: 1, title: 'Completed card' }],
+        },
+        actionHandler,
+      });
+      await el.updateComplete;
+      await el.refreshPromise;
+      await el.updateComplete;
+
+      expect(el.analyticsCompletedCardCount).to.equal(1);
+      expect(el.querySelector('.journey-board').getAttribute('daa-ll')).to.contain('completed cards: 1');
+      const card = el.querySelector('.journey-card');
+      card.querySelector('.journey-card-toggle').click();
+      await flushMicrotasks();
+      await el.updateComplete;
+
+      expect(el.analyticsCompletedCardCount).to.equal(3);
+      expect(el.querySelector('.journey-board').getAttribute('daa-ll')).to.contain('completed cards: 3');
+      expect(el.completedCards.map((completedCard) => completedCard.id)).to.deep.equal([1]);
+      expect(el.querySelectorAll('.journey-board-tab-btn')[1].textContent).to.contain('Completed (1)');
+      expect(el.querySelector('.journey-card')).to.equal(card);
+
+      el.setTab(1);
+      await el.updateComplete;
+      expect(el.querySelector('.journey-board').getAttribute('daa-ll'))
+        .to.contain('Journey board completed cards | user technology');
+      expect(el.querySelector('.journey-board').getAttribute('daa-ll')).to.contain('completed cards: 3');
+
+      el.setTab(0);
+      await el.updateComplete;
+      el.querySelector('.journey-card-toggle').click();
+      await flushMicrotasks();
+      await el.updateComplete;
+
+      expect(actionHandler.secondCall.args).to.deep.equal([35, 'undo']);
+      expect(el.analyticsCompletedCardCount).to.equal(1);
+      expect(el.querySelector('.journey-board').getAttribute('daa-ll')).to.contain('completed cards: 1');
+      expect(el.completedCards.map((completedCard) => completedCard.id)).to.deep.equal([1]);
+    });
+
+    it('initializes the analytics count from refreshed card data', async () => {
+      const el = makeInstance({
+        toDoCards: [{ id: 35, title: 'Current card' }],
+        cardData: {
+          todoCards: [{ id: 35, title: 'Current card' }],
+          completedCards: [{ id: 1 }, { id: 3 }],
+        },
+      });
+      await el.updateComplete;
+      await el.refreshCards();
+      await el.updateComplete;
+
+      expect(el.analyticsCompletedCardCount).to.equal(2);
+      expect(el.querySelector('.journey-board').getAttribute('daa-ll')).to.contain('completed cards: 2');
+    });
+
+    it('reads a returned state cookie even when the action is rejected', async () => {
+      const el = makeInstance({
+        segment: 'user-technology',
+        toDoCards: [{ id: 35, title: 'Current card' }],
+        actionHandler: sinon.stub().callsFake(async () => {
+          document.cookie = 'partner_user_state={"DXP":{"completedCards":[1,3,99]}}; Path=/';
+          return false;
+        }),
+      });
+      await el.updateComplete;
+      el.querySelector('.journey-card-toggle').click();
+      await flushMicrotasks();
+      await el.updateComplete;
+
+      expect(el.analyticsCompletedCardCount).to.equal(2);
+      expect(el.querySelector('.journey-board-refresh')).to.exist;
+    });
   });
 
   describe('runtime requests owned by the component', () => {

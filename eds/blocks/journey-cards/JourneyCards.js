@@ -1,7 +1,11 @@
 import { getLibs } from '../../scripts/utils.js';
 import { getUpdatedHref } from '../../scripts/rewriteLinks.js';
 import { refreshPartnerUserState, updateDxpState } from '../../scripts/partnerStateUtils.js';
-import { calculateCardData } from './utils.js';
+import {
+  calculateCardData,
+  getCompletedJourneyCardIds,
+  getCurrentJourneyCompletedCards,
+} from './utils.js';
 
 const miloLibs = getLibs();
 const { html, LitElement, repeat } = await import(`${miloLibs}/deps/lit-all.min.js`);
@@ -17,6 +21,7 @@ export default class JourneyCards extends LitElement {
   static properties = {
     toDoCards: { type: Array },
     completedCards: { type: Array },
+    analyticsCompletedCardCount: { state: true },
     segment: { type: String },
     loading: { state: true },
     loadError: { state: true },
@@ -30,6 +35,7 @@ export default class JourneyCards extends LitElement {
     super();
     this.toDoCards = [];
     this.completedCards = [];
+    this.analyticsCompletedCardCount = 0;
     this.refreshPromise = null;
     this.refreshVersion = 0;
     this.loading = true;
@@ -84,6 +90,7 @@ export default class JourneyCards extends LitElement {
       const { todoCards, completedCards } = this.calculateCardData();
       this.toDoCards = todoCards;
       this.completedCards = completedCards;
+      this.analyticsCompletedCardCount = completedCards.length;
       this.cardStates = new Map();
       if (todoCards.length === 0) this.remove();
     } catch (error) {
@@ -123,6 +130,13 @@ export default class JourneyCards extends LitElement {
 
   get completedCardCount() {
     return this.completedCards.filter((card) => !card.neverCompletesCard).length;
+  }
+
+  updateAnalyticsCompletedCardCount() {
+    this.analyticsCompletedCardCount = getCurrentJourneyCompletedCards({
+      segment: this.segment,
+      completedCardIds: getCompletedJourneyCardIds(),
+    }).length;
   }
 
   setTab(number) {
@@ -170,6 +184,7 @@ export default class JourneyCards extends LitElement {
     try {
       const success = await this.handleUserAction(Number(card.id), currentAction);
       if (refreshVersion !== this.refreshVersion) return;
+      this.updateAnalyticsCompletedCardCount();
       if (!success) {
         this.setCardState(card.id, { ...state, disabled: false });
         this.loadError = true;
@@ -307,13 +322,13 @@ export default class JourneyCards extends LitElement {
     return html`
       ${this.renderHeader()}
       ${this.tab === 0
-    ? html`<div class="journey-board" daa-ll="Journey board | ${processTrackingLabels(this.segment)} | total cards: ${this.segmentTotalCards} | completed cards: ${this.completedCards.length}">
+    ? html`<div class="journey-board" daa-ll="Journey board | ${processTrackingLabels(this.segment)} | total cards: ${this.segmentTotalCards} | completed cards: ${this.analyticsCompletedCardCount}">
         ${repeat(
     this.toDoCards,
     (card) => card.id,
     (card, index) => this.renderCard(card, index, 0),
   )}
-      </div>` : html`<div class="journey-board" daa-ll="Journey board completed cards | ${processTrackingLabels(this.segment)} | total cards: ${this.segmentTotalCards} | completed cards: ${this.completedCards.length}">
+      </div>` : html`<div class="journey-board" daa-ll="Journey board completed cards | ${processTrackingLabels(this.segment)} | total cards: ${this.segmentTotalCards} | completed cards: ${this.analyticsCompletedCardCount}">
         ${repeat(
     this.completedCards,
     (card) => card.id,
