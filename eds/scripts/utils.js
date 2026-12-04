@@ -668,6 +668,8 @@ export function updateFooter() {
 export async function setFeedback(getConfig) {
   const feedback = getMetadataContent('feedback');
   if (!feedback || feedback.toUpperCase() === 'FALSE' || feedback.toUpperCase() === 'NONE') return;
+  const main = document.querySelector('main');
+  if (!main) return;
   const config = getConfig();
 
   const { prefix } = config.locale;
@@ -681,11 +683,13 @@ export async function setFeedback(getConfig) {
     const data = await response.text();
     const parser = new DOMParser();
     const page = parser.parseFromString(data, 'text/html');
-    const main = document.querySelector('main');
     const block = page.querySelector('.feedback');
+    if (!block) throw new Error('Feedback fragment is missing the feedback block');
     const div = document.createElement('div');
     div.appendChild(block);
-    if (main) main.appendChild(div);
+    main.appendChild(div);
+    // eslint-disable-next-line consistent-return
+    return div;
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('Error fetching plain html of feedback fragment:', error);

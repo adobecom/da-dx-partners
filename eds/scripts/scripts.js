@@ -139,7 +139,6 @@ async function loadPage() {
   const { loadArea, setConfig, getConfig } = await import(`${miloLibs}/utils/utils.js`);
 
   setConfig({ ...CONFIG, miloLibs });
-  await setFeedback(getConfig);
   await loadArea();
   applyPagePersonalization();
   rewriteLinks(document.querySelector('main') ?? document);
@@ -152,7 +151,16 @@ async function loadPage() {
       await showNextPopup(miloLibs, imsClientId);
     }
   });
-  await showNextPopup(miloLibs, imsClientId, PARTNER_AGREEMENT_POPUP);
+  const feedback = (async () => {
+    const area = await setFeedback(getConfig);
+    if (!area) return;
+    applyPagePersonalization(area);
+    await loadArea(area);
+    applyPagePersonalization(area);
+    rewriteLinks(area);
+  })();
+  const popup = showNextPopup(miloLibs, imsClientId, PARTNER_AGREEMENT_POPUP);
+  await Promise.all([feedback, popup]);
 
   if (previewHosts.includes(window.location.host)) {
     sidekickListener();
