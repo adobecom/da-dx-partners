@@ -20,6 +20,9 @@ const { debounce } = await import(`${miloLibs}/utils/action.js`);
 
 
 const CONFIG = {
+  // PARTNERS_NAVIGATION START
+  // Do not restore unused suggestions config during Milo GNAV syncs (Kodiak finding).
+  // PARTNERS_NAVIGATION END
   selectors: {
     hasResults: 'has-results',
     inputIsPopulated: 'feds-search-input--isPopulated',
