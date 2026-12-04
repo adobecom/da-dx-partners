@@ -705,6 +705,54 @@ describe('JourneyCards', () => {
       });
     });
 
+    ['request', 'response body'].forEach((stall) => {
+      it(`shows the refresh button when updating state times out during the ${stall}`, async () => {
+        const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        sinon.stub(console, 'error');
+        const fetchStub = sinon.stub(window, 'fetch');
+        fetchStub.onFirstCall().callsFake(async (url, { signal }) => {
+          const pending = new Promise((resolve, reject) => {
+            signal.addEventListener('abort', () => {
+              reject(new DOMException('Request aborted', 'AbortError'));
+            }, { once: true });
+          });
+          return stall === 'request' ? pending : { ok: true, status: 200, json: () => pending };
+        });
+        fetchStub.onSecondCall().resolves(new Response(JSON.stringify('User state refreshed'), { status: 200 }));
+        const el = makeInstance({
+          toDoCards: [{ id: 7, title: 'Current card' }],
+          cardData: {
+            todoCards: [{ id: 8, title: 'Next card' }],
+            completedCards: [{ id: 7, title: 'Completed card' }],
+          },
+        });
+        el.refreshState = JourneyCards.prototype.refreshState;
+        await el.updateComplete;
+
+        el.querySelector('.journey-card-toggle').click();
+        await clock.tickAsync(9999);
+        expect(el.cardStates.get(7).disabled).to.be.true;
+        expect(el.querySelector('.journey-board-refresh')).to.equal(null);
+        await clock.tickAsync(1);
+        await el.updateComplete;
+
+        expect(el.cardStates.get(7).disabled).to.be.false;
+        expect(el.querySelector('.journey-board')).to.equal(null);
+        expect(el.querySelector('.journey-board-refresh')).to.exist;
+        expect(fetchStub.calledOnce).to.be.true;
+
+        el.querySelector('.journey-board-refresh').click();
+        await el.refreshPromise;
+        await el.updateComplete;
+
+        expect(fetchStub.calledTwice).to.be.true;
+        expect(JSON.parse(fetchStub.firstCall.args[1].body).action).to.equal('cardCompleted');
+        expect(JSON.parse(fetchStub.secondCall.args[1].body).action).to.equal('refreshPartnerUserState');
+        expect(el.querySelector('.journey-board-refresh')).to.equal(null);
+        expect(el.querySelector('.heading-l').textContent).to.equal('Next card');
+      });
+    });
+
     [400, 403, 404, 500, 502, 503].forEach((status) => {
       it(`shows recovery instead of stale cards when the refresh returns HTTP ${status}`, async () => {
         sinon.stub(console, 'error');
