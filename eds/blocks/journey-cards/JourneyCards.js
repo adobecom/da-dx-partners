@@ -204,6 +204,9 @@ export default class JourneyCards extends LitElement {
       } finally {
         await this.updateComplete;
       }
+    }).catch((error) => {
+      console.error('Unexpected action queue error:', error);
+      this.loadError = true;
     });
     await this.actionQueue;
   }
