@@ -6,6 +6,8 @@ import {
 } from './utils.js';
 import { RT_DXP_STATE_MANAGEMENT_PATH } from '../blocks/utils/dxConstants.js';
 
+const USER_STATE_REQUEST_TIMEOUT = 10000;
+
 function getErrorText(body) {
   const { error } = body || {};
   if (!error) return '';
@@ -30,6 +32,9 @@ function buildStateManagementBody(action, stateUpdates) {
 }
 
 async function callStateManagement(action, stateUpdates) {
+  const controller = ['cardCompleted', 'cardUndo', 'refreshPartnerUserState'].includes(action)
+    ? new AbortController() : null;
+  let timeoutId;
   try {
     await new Promise((resolve, reject) => {
       invokeAfterImsIsReady(resolve).catch(reject);
@@ -39,6 +44,9 @@ async function callStateManagement(action, stateUpdates) {
     if (!imsToken) throw new Error('Partner state update requires an IMS access token');
 
     const url = getRuntimeActionUrl(RT_DXP_STATE_MANAGEMENT_PATH);
+    if (controller) {
+      timeoutId = setTimeout(() => controller.abort(), USER_STATE_REQUEST_TIMEOUT);
+    }
     const response = await fetch(url, {
       method: 'POST',
       headers: {
@@ -46,9 +54,13 @@ async function callStateManagement(action, stateUpdates) {
         Authorization: imsToken,
       },
       body: JSON.stringify(buildStateManagementBody(action, stateUpdates)),
+      signal: controller?.signal,
     });
 
-    const body = await response.json().catch(() => null);
+    const body = await response.json().catch((error) => {
+      if (controller?.signal.aborted) throw error;
+      return null;
+    });
 
     if (!response.ok) {
       // eslint-disable-next-line no-console
@@ -61,9 +73,13 @@ async function callStateManagement(action, stateUpdates) {
 
     return { success: true, status: response.status, body };
   } catch (error) {
+    const requestError = controller?.signal.aborted
+      ? new Error('Partner user state request timed out after 60 seconds') : error;
     // eslint-disable-next-line no-console
-    console.error('Partner state update error', error);
-    return { success: false, error };
+    console.error('Partner state update error', requestError);
+    return { success: false, error: requestError };
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
