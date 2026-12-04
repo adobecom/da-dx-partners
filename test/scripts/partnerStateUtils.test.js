@@ -139,4 +139,89 @@ describe('partnerStateUtils', () => {
     expect(result).to.deep.equal({ success: false, status: 400, errorText: 'Calendly already booked' });
     expect(fetchStub.calledOnce).to.equal(true);
   });
+
+  [
+    { action: 'cardCompleted', request: () => updateDxpState('cardCompleted', { cards: [7] }) },
+    { action: 'cardUndo', request: () => updateDxpState('cardUndo', { cards: [7] }) },
+    { action: 'bookCalendly', request: () => updateDxpState('bookCalendly', { calendly: 'event-id' }) },
+    { action: 'refreshPartnerUserState', request: refreshPartnerUserState },
+    { action: 'refreshPartnerAccountState', request: refreshPartnerAccountState },
+    { action: 'customAction', request: () => updateDxpState('customAction') },
+  ].forEach(({ action, request }) => {
+    it(`times out ${action} after 10 seconds without retrying`, async () => {
+      const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const errorLog = sinon.stub(console, 'error');
+      const fetchStub = sinon.stub(window, 'fetch').callsFake((url, { signal }) => (
+        new Promise((resolve, reject) => {
+          signal.addEventListener('abort', () => {
+            reject(new DOMException('Request aborted', 'AbortError'));
+          }, { once: true });
+        })
+      ));
+      let settled = false;
+      const pending = request();
+      pending.then(() => { settled = true; });
+
+      await clock.tickAsync(9999);
+      expect(settled).to.be.false;
+      expect(fetchStub.firstCall.args[1].signal.aborted).to.be.false;
+      await clock.tickAsync(1);
+      const result = await pending;
+
+      expect(result.success).to.be.false;
+      expect(result.error.message).to.equal('Partner user state request timed out after 10 seconds');
+      expect(fetchStub.firstCall.args[1].signal.aborted).to.be.true;
+      expect(fetchStub.calledOnce).to.be.true;
+      expect(errorLog.calledOnceWithExactly('Partner state update error', result.error)).to.be.true;
+      expect(clock.countTimers()).to.equal(0);
+    });
+  });
+
+  it('times out stalled body reading even after successful response headers arrive', async () => {
+    const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    sinon.stub(console, 'error');
+    const fetchStub = sinon.stub(window, 'fetch').callsFake(async (url, { signal }) => ({
+      ok: true,
+      status: 200,
+      json: () => new Promise((resolve, reject) => {
+        signal.addEventListener('abort', () => {
+          reject(new DOMException('Body reading aborted', 'AbortError'));
+        }, { once: true });
+      }),
+    }));
+
+    const pending = updateDxpState('cardCompleted', { cards: [7] });
+    await clock.tickAsync(10000);
+    const result = await pending;
+
+    expect(result.success).to.be.false;
+    expect(result.error.message).to.equal('Partner user state request timed out after 10 seconds');
+    expect(fetchStub.calledOnce).to.be.true;
+    expect(clock.countTimers()).to.equal(0);
+  });
+
+  it('clears the deadline when the user-state request succeeds', async () => {
+    const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const fetchStub = sinon.stub(window, 'fetch')
+      .resolves(new Response(JSON.stringify('Card completed'), { status: 200 }));
+
+    const result = await updateDxpState('cardCompleted', { cards: [7] });
+    expect(result.success).to.be.true;
+    expect(clock.countTimers()).to.equal(0);
+    await clock.tickAsync(10000);
+    expect(fetchStub.firstCall.args[1].signal.aborted).to.be.false;
+  });
+
+  it('clears the deadline when the server rejects the user-state request', async () => {
+    const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    sinon.stub(console, 'error');
+    const fetchStub = sinon.stub(window, 'fetch')
+      .resolves(new Response(JSON.stringify({ error: 'Rejected' }), { status: 400 }));
+
+    const result = await updateDxpState('cardCompleted', { cards: [7] });
+    expect(result).to.deep.equal({ success: false, status: 400, errorText: 'Rejected' });
+    expect(clock.countTimers()).to.equal(0);
+    await clock.tickAsync(10000);
+    expect(fetchStub.firstCall.args[1].signal.aborted).to.be.false;
+  });
 });
