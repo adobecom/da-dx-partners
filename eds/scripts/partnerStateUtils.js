@@ -6,7 +6,7 @@ import {
 } from './utils.js';
 import { RT_DXP_STATE_MANAGEMENT_PATH } from '../blocks/utils/dxConstants.js';
 
-const USER_STATE_REQUEST_TIMEOUT = 10000;
+const STATE_REQUEST_TIMEOUT = 10000;
 
 function getErrorText(body) {
   const { error } = body || {};
@@ -43,7 +43,7 @@ async function callStateManagement(action, stateUpdates) {
     if (!imsToken) throw new Error('Partner state update requires an IMS access token');
 
     const url = getRuntimeActionUrl(RT_DXP_STATE_MANAGEMENT_PATH);
-    timeoutId = setTimeout(() => controller.abort(), USER_STATE_REQUEST_TIMEOUT);
+    timeoutId = setTimeout(() => controller.abort(), STATE_REQUEST_TIMEOUT);
     const response = await fetch(url, {
       method: 'POST',
       headers: {
