@@ -36,6 +36,7 @@ export default class JourneyCards extends LitElement {
     this.toDoCards = [];
     this.completedCards = [];
     this.analyticsCompletedCardCount = 0;
+    this.actionQueue = Promise.resolve();
     this.refreshPromise = null;
     this.refreshVersion = 0;
     this.loading = true;
@@ -78,6 +79,7 @@ export default class JourneyCards extends LitElement {
   async loadCardData({ refresh = false } = {}) {
     try {
       await this.updateComplete;
+      if (refresh) await this.actionQueue;
       const [result] = await Promise.all([
         refresh ? this.refreshState() : null,
         import(`${miloLibs}/features/spectrum-web-components/dist/theme.js`),
@@ -181,24 +183,33 @@ export default class JourneyCards extends LitElement {
 
     this.setCardState(card.id, { ...state, disabled: true });
 
-    try {
-      const success = await this.handleUserAction(Number(card.id), currentAction);
-      if (refreshVersion !== this.refreshVersion) return;
-      this.updateAnalyticsCompletedCardCount();
-      if (!success) {
+    this.actionQueue = this.actionQueue.then(async () => {
+      try {
+        const success = await this.handleUserAction(Number(card.id), currentAction);
+        if (refreshVersion !== this.refreshVersion) return;
+        this.updateAnalyticsCompletedCardCount();
+        if (!success) {
+          this.setCardState(card.id, { ...state, disabled: false });
+          this.loadError = true;
+          return;
+        }
+        const nextState = { ...state, action: nextAction, disabled: false };
+        this.setCardState(card.id, nextState);
+      } catch (error) {
+        if (refreshVersion !== this.refreshVersion) return;
+        // eslint-disable-next-line no-console
+        console.error('Unable to update journey card:', error);
         this.setCardState(card.id, { ...state, disabled: false });
         this.loadError = true;
-        return;
+      } finally {
+        await this.updateComplete;
       }
-      const nextState = { ...state, action: nextAction, disabled: false };
-      this.setCardState(card.id, nextState);
-    } catch (error) {
-      if (refreshVersion !== this.refreshVersion) return;
+    }).catch((error) => {
       // eslint-disable-next-line no-console
-      console.error('Unable to update journey card:', error);
-      this.setCardState(card.id, { ...state, disabled: false });
+      console.error('Unexpected action queue error:', error);
       this.loadError = true;
-    }
+    });
+    await this.actionQueue;
   }
 
   renderCard(card, index, tab) {
