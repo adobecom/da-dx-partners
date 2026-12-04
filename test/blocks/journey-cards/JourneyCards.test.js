@@ -730,7 +730,7 @@ describe('JourneyCards', () => {
         await el.updateComplete;
 
         el.querySelector('.journey-card-toggle').click();
-        await clock.tickAsync(59999);
+        await clock.tickAsync(9999);
         expect(el.cardStates.get(7).disabled).to.be.true;
         expect(el.querySelector('.journey-board-refresh')).to.equal(null);
         await clock.tickAsync(1);

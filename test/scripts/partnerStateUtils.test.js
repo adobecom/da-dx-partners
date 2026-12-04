@@ -140,8 +140,15 @@ describe('partnerStateUtils', () => {
     expect(fetchStub.calledOnce).to.equal(true);
   });
 
-  ['cardCompleted', 'cardUndo', 'refreshPartnerUserState'].forEach((action) => {
-    it(`times out ${action} after 60 seconds without retrying`, async () => {
+  [
+    { action: 'cardCompleted', request: () => updateDxpState('cardCompleted', { cards: [7] }) },
+    { action: 'cardUndo', request: () => updateDxpState('cardUndo', { cards: [7] }) },
+    { action: 'bookCalendly', request: () => updateDxpState('bookCalendly', { calendly: 'event-id' }) },
+    { action: 'refreshPartnerUserState', request: refreshPartnerUserState },
+    { action: 'refreshPartnerAccountState', request: refreshPartnerAccountState },
+    { action: 'customAction', request: () => updateDxpState('customAction') },
+  ].forEach(({ action, request }) => {
+    it(`times out ${action} after 10 seconds without retrying`, async () => {
       const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const errorLog = sinon.stub(console, 'error');
       const fetchStub = sinon.stub(window, 'fetch').callsFake((url, { signal }) => (
@@ -152,18 +159,17 @@ describe('partnerStateUtils', () => {
         })
       ));
       let settled = false;
-      const pending = action === 'refreshPartnerUserState'
-        ? refreshPartnerUserState() : updateDxpState(action, { cards: [7] });
+      const pending = request();
       pending.then(() => { settled = true; });
 
-      await clock.tickAsync(59999);
+      await clock.tickAsync(9999);
       expect(settled).to.be.false;
       expect(fetchStub.firstCall.args[1].signal.aborted).to.be.false;
       await clock.tickAsync(1);
       const result = await pending;
 
       expect(result.success).to.be.false;
-      expect(result.error.message).to.equal('Partner user state request timed out after 60 seconds');
+      expect(result.error.message).to.equal('Partner user state request timed out after 10 seconds');
       expect(fetchStub.firstCall.args[1].signal.aborted).to.be.true;
       expect(fetchStub.calledOnce).to.be.true;
       expect(errorLog.calledOnceWithExactly('Partner state update error', result.error)).to.be.true;
@@ -185,11 +191,11 @@ describe('partnerStateUtils', () => {
     }));
 
     const pending = updateDxpState('cardCompleted', { cards: [7] });
-    await clock.tickAsync(60000);
+    await clock.tickAsync(10000);
     const result = await pending;
 
     expect(result.success).to.be.false;
-    expect(result.error.message).to.equal('Partner user state request timed out after 60 seconds');
+    expect(result.error.message).to.equal('Partner user state request timed out after 10 seconds');
     expect(fetchStub.calledOnce).to.be.true;
     expect(clock.countTimers()).to.equal(0);
   });
@@ -202,7 +208,7 @@ describe('partnerStateUtils', () => {
     const result = await updateDxpState('cardCompleted', { cards: [7] });
     expect(result.success).to.be.true;
     expect(clock.countTimers()).to.equal(0);
-    await clock.tickAsync(60000);
+    await clock.tickAsync(10000);
     expect(fetchStub.firstCall.args[1].signal.aborted).to.be.false;
   });
 
@@ -215,7 +221,7 @@ describe('partnerStateUtils', () => {
     const result = await updateDxpState('cardCompleted', { cards: [7] });
     expect(result).to.deep.equal({ success: false, status: 400, errorText: 'Rejected' });
     expect(clock.countTimers()).to.equal(0);
-    await clock.tickAsync(60000);
+    await clock.tickAsync(10000);
     expect(fetchStub.firstCall.args[1].signal.aborted).to.be.false;
   });
 });
