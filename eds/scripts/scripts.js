@@ -130,18 +130,15 @@ function setUpPage() {
 }
 
 async function loadPage() {
-  const banners = prependContent();
+  await prependContent();
+  applyPagePersonalization();
   setUpPage();
   redirectLoggedinPartner();
   updateIMSConfig();
   await preloadResources(CONFIG.locales, miloLibs);
-  const [, { loadArea, setConfig, getConfig }] = await Promise.all([
-    banners,
-    import(`${miloLibs}/utils/utils.js`),
-  ]);
+  const { loadArea, setConfig, getConfig } = await import(`${miloLibs}/utils/utils.js`);
 
   setConfig({ ...CONFIG, miloLibs });
-  applyPagePersonalization();
   await loadArea();
   applyPagePersonalization();
   rewriteLinks(document.querySelector('main') ?? document);
