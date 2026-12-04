@@ -205,6 +205,7 @@ export default class JourneyCards extends LitElement {
         await this.updateComplete;
       }
     }).catch((error) => {
+      // eslint-disable-next-line no-console
       console.error('Unexpected action queue error:', error);
       this.loadError = true;
     });
