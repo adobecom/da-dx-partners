@@ -223,10 +223,12 @@ export function personalizePage(page) {
   hideSections(page);
 }
 
-export function applyPagePersonalization() {
-  const main = document.querySelector('main') ?? document;
-  personalizePlaceholders(PERSONALIZATION_PLACEHOLDERS, main, getCurrentProgramType());
-  personalizePage(main);
+export function applyPagePersonalization(area = document.querySelector('main') ?? document) {
+  const placeholders = area === document ? PERSONALIZATION_PLACEHOLDERS : Object.fromEntries(
+    Object.entries(PERSONALIZATION_PLACEHOLDERS).map(([key, query]) => [key, `.${query}`]),
+  );
+  personalizePlaceholders(placeholders, area, getCurrentProgramType());
+  personalizePage(area);
 }
 
 function processGnavElements(elements) {
