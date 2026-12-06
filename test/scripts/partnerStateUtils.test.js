@@ -90,6 +90,46 @@ describe('partnerStateUtils', () => {
     { action: 'refreshPartnerAccountState', request: refreshPartnerAccountState },
     { action: 'customAction', request: () => updateDxpState('customAction') },
   ].forEach(({ action, request }) => {
+    [
+      { label: 'IMS is unavailable', ims: undefined },
+      { label: 'IMS has no access token', ims: { getAccessToken: () => null } },
+      { label: 'IMS has an empty token', ims: { getAccessToken: () => ({ token: '' }) } },
+    ].forEach(({ label, ims }) => {
+      it(`sends ${action} without Authorization when ${label}, without waiting for IMS readiness`, async () => {
+        window.adobeIMS = ims;
+        window.dxpImsReady = false;
+        const fetchStub = sinon.stub(window, 'fetch')
+          .resolves(new Response(JSON.stringify('State updated'), { status: 200 }));
+        const errorLog = sinon.stub(console, 'error');
+
+        const pending = request();
+
+        expect(fetchStub.calledOnce).to.be.true;
+        expect(fetchStub.firstCall.args[1].headers)
+          .to.deep.equal({ 'Content-Type': 'application/json' });
+        expect(JSON.parse(fetchStub.firstCall.args[1].body).action).to.equal(action);
+        expect(fetchStub.firstCall.args[1].signal).to.be.instanceOf(AbortSignal);
+        expect(await pending).to.deep.equal({ success: true, status: 200, body: 'State updated' });
+        expect(errorLog.called).to.be.false;
+
+        window.dxpImsReady = true;
+        window.dispatchEvent(new Event('dxpImsReady'));
+        expect(fetchStub.calledOnce).to.be.true;
+      });
+    });
+
+    it(`sends ${action} with an available token even before IMS readiness`, async () => {
+      window.dxpImsReady = false;
+      const fetchStub = sinon.stub(window, 'fetch')
+        .resolves(new Response(JSON.stringify('State updated'), { status: 200 }));
+
+      const pending = request();
+
+      expect(fetchStub.calledOnce).to.be.true;
+      expect(fetchStub.firstCall.args[1].headers.Authorization).to.equal('test-ims-token');
+      expect((await pending).success).to.be.true;
+    });
+
     it(`times out ${action} after 10 seconds without retrying`, async () => {
       const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const errorLog = sinon.stub(console, 'error');
@@ -117,6 +157,21 @@ describe('partnerStateUtils', () => {
       expect(errorLog.calledOnceWithExactly('Partner state update error', result.error)).to.be.true;
       expect(clock.countTimers()).to.equal(0);
     });
+  });
+
+  it('reports runtime authentication failures for requests sent without an IMS token', async () => {
+    window.adobeIMS = undefined;
+    const body = { error: 'Session unavailable' };
+    const fetchStub = sinon.stub(window, 'fetch')
+      .resolves(new Response(JSON.stringify(body), { status: 401 }));
+    const errorLog = sinon.stub(console, 'error');
+
+    const result = await updateDxpState('cardCompleted', { cards: [7] });
+
+    expect(result).to.deep.equal({ success: false, status: 401, body });
+    expect(fetchStub.calledOnce).to.be.true;
+    expect(fetchStub.firstCall.args[1].headers).not.to.have.property('Authorization');
+    expect(errorLog.calledOnceWithExactly('Partner state update failed, status: 401')).to.be.true;
   });
 
   it('times out stalled body reading even after successful response headers arrive', async () => {

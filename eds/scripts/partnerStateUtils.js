@@ -2,7 +2,6 @@ import { getRuntimeActionUrl } from '../blocks/utils/utils.js';
 import {
   getCurrentProgramType,
   getPartnerCookieValue,
-  invokeAfterImsIsReady,
 } from './utils.js';
 import { RT_DXP_STATE_MANAGEMENT_PATH } from '../blocks/utils/dxConstants.js';
 

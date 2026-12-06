@@ -27,8 +27,6 @@ const localizedText = {
   '{{mark-seen}}': 'Mark seen',
   '{{undo}}': 'Undo',
   '{{revisit-task}}': 'Revisit task',
-  '{{loading-cards}}': 'Preparing your journey...',
-  '{{refreshing-cards}}': 'Refreshing your journey...',
   '{{cards-load-error-title}}': 'Refresh needed',
   '{{cards-load-error}}': "We couldn't confirm your latest journey state.",
   '{{refresh-cards}}': 'Refresh to continue',
@@ -71,7 +69,7 @@ describe('JourneyCards', () => {
     document.body.innerHTML = '';
   });
 
-  it('renders the refreshing panel instead of tabs and cards until new data resolves', async () => {
+  it('keeps existing tabs and cards visible without a loader until refreshed data resolves', async () => {
     let resolveCards;
     const refreshState = sinon.stub().returns(new Promise((resolve) => { resolveCards = resolve; }));
     const actionHandler = sinon.stub().resolves(true);
@@ -87,15 +85,13 @@ describe('JourneyCards', () => {
     el.refreshCards();
     await el.updateComplete;
 
-    expect(el.querySelector('.journey-loading-text').textContent).to.equal('Refreshing your journey...');
-    expect(el.querySelector('.journey-loader').getAttribute('aria-hidden')).to.equal('true');
-    expect(el.querySelectorAll('.journey-loader-step').length).to.equal(3);
-    expect(el.querySelector('[role="status"]').getAttribute('aria-busy')).to.equal('true');
-    expect(el.querySelector('.journey-board-status')).to.exist;
-    expect(el.querySelector('.journey-tabs')).to.equal(null);
-    expect(el.querySelector('.journey-board')).to.equal(null);
-    expect(el.querySelector('.journey-card-toggle')).to.equal(null);
-    expect(el.querySelector('.open-task-link')).to.equal(null);
+    expect(el.querySelector('.journey-loader')).to.equal(null);
+    expect(el.querySelector('.journey-board-status')).to.equal(null);
+    expect(el.querySelector('.journey-tabs')).to.exist;
+    expect(el.querySelector('.journey-board')).to.exist;
+    expect(el.querySelector('.heading-l').textContent).to.equal('Cached card');
+    expect(el.querySelector('.journey-card-toggle')).to.exist;
+    expect(el.querySelector('.open-task-link')).to.exist;
     expect(actionHandler.called).to.be.false;
 
     resolveCards({ success: true });
@@ -143,11 +139,14 @@ describe('JourneyCards', () => {
     expect(errorLog.calledOnceWithExactly('Unable to load journey cards:', error)).to.be.true;
   });
 
-  it('renders the loader before a manual refresh and prevents duplicate refreshes', async () => {
+  it('keeps the error panel and disables its refresh button while preventing duplicate refreshes', async () => {
     let resolveRefresh;
     let el;
     const refreshState = sinon.stub().callsFake(() => {
-      expect(el.querySelector('.journey-loader')).to.exist;
+      expect(el.querySelector('.journey-loader')).to.equal(null);
+      expect(el.querySelector('[role="alert"]')).to.exist;
+      expect(el.querySelector('.journey-board-refresh').disabled).to.be.true;
+      expect(el.querySelector('.journey-board-refresh').getAttribute('aria-disabled')).to.equal('true');
       expect(el.loading).to.be.true;
       expect(el.calculateCardData.called).to.be.false;
       return new Promise((resolve) => { resolveRefresh = resolve; });
@@ -156,9 +155,14 @@ describe('JourneyCards', () => {
       refreshState,
       cardData: { todoCards: [{ id: 2, title: 'New card' }], completedCards: [] },
     });
+    el.loadError = true;
+    await el.updateComplete;
+    const refreshButton = el.querySelector('.journey-board-refresh');
+    expect(refreshButton.disabled).to.be.false;
     el.refreshCards();
     await el.updateComplete;
-    expect(el.querySelector('.journey-loading-text').textContent).to.equal('Preparing your journey...');
+    expect(el.querySelector('.journey-board-refresh')).to.equal(refreshButton);
+    expect(refreshButton.disabled).to.be.true;
     await flushMicrotasks();
     const pendingRefresh = el.refreshPromise;
     expect(el.refreshCards()).to.equal(pendingRefresh);
@@ -169,6 +173,8 @@ describe('JourneyCards', () => {
     await el.updateComplete;
     expect(el.calculateCardData.calledOnce).to.be.true;
     expect(el.querySelector('.heading-l').textContent).to.equal('New card');
+    expect(el.querySelector('.journey-board-status')).to.equal(null);
+    expect(el.loading).to.be.false;
   });
 
   it('removes an empty board on initial load without refreshing state', async () => {
@@ -390,10 +396,12 @@ describe('JourneyCards', () => {
     await el.updateComplete;
     expect(refreshState.calledOnce).to.be.true;
     expect(actionHandler.calledOnce).to.be.true;
-    expect(el.querySelector('.journey-loader')).to.exist;
+    expect(el.querySelector('.journey-loader')).to.equal(null);
     expect(el.querySelector('.journey-board')).to.equal(null);
     expect(el.querySelector('.journey-tabs')).to.equal(null);
-    expect(el.querySelector('.journey-board-refresh')).to.equal(null);
+    expect(el.querySelector('.journey-board-refresh')).to.equal(refreshButton);
+    expect(refreshButton.disabled).to.be.true;
+    expect(refreshButton.getAttribute('aria-disabled')).to.equal('true');
 
     resolveRefresh({ success: true });
     await el.refreshPromise;
@@ -422,6 +430,9 @@ describe('JourneyCards', () => {
     expect(el.querySelector('.journey-board')).to.equal(null);
     expect(el.querySelector('.journey-tabs')).to.equal(null);
     expect(el.querySelector('.journey-board-refresh')).to.exist;
+    expect(el.querySelector('.journey-board-refresh').disabled).to.be.false;
+    expect(el.querySelector('.journey-board-refresh').getAttribute('aria-disabled')).to.equal('false');
+    expect(el.loading).to.be.false;
     expect(el.querySelector('.journey-loader')).to.equal(null);
   });
 
@@ -764,7 +775,9 @@ describe('JourneyCards', () => {
       el.segment = 'user-solution';
       el.handleUserAction = sinon.stub().resolves(false);
       const fetchStub = sinon.stub(window, 'fetch').callsFake(async () => {
-        expect(el.querySelector('.journey-loader')).to.exist;
+        expect(el.querySelector('.journey-loader')).to.equal(null);
+        expect(el.querySelector('[role="alert"]')).to.exist;
+        expect(el.querySelector('.journey-board-refresh').disabled).to.be.true;
         expect(el.querySelector('.journey-board')).to.equal(null);
         document.cookie = 'partner_user_state={"DXP":{"completedCards":[1]}}; Path=/';
         return new Response(JSON.stringify('User state refreshed'), { status: 200 });
