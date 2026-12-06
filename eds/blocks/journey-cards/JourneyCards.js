@@ -83,12 +83,22 @@ export default class JourneyCards extends LitElement {
       if (refresh && !result?.success) {
         throw result?.error || new Error(result?.errorText || 'Unable to refresh partner user state');
       }
-      const { todoCards, completedCards } = this.calculateCardData();
-      this.toDoCards = todoCards;
-      this.completedCards = completedCards;
-      this.analyticsCompletedCardCount = completedCards.length;
-      this.cardStates = new Map();
-      if (todoCards.length === 0) this.remove();
+      if (refresh && this.toDoCards.length) {
+        const completedCardIds = new Set(getCompletedJourneyCardIds());
+        this.syncCardStates();
+        this.cardStates = new Map([...this.cardStates].map(([cardId, state]) => [
+          cardId,
+          { ...state, action: completedCardIds.has(cardId) ? 'undo' : 'complete', disabled: false },
+        ]));
+        this.updateAnalyticsCompletedCardCount();
+      } else {
+        const { todoCards, completedCards } = this.calculateCardData();
+        this.toDoCards = todoCards;
+        this.completedCards = completedCards;
+        this.analyticsCompletedCardCount = completedCards.length;
+        this.cardStates = new Map();
+        if (todoCards.length === 0) this.remove();
+      }
       this.loadError = false;
       this.loading = false;
     } catch (error) {

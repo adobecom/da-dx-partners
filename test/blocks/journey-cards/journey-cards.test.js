@@ -305,7 +305,7 @@ describe('tiles block logic', () => {
     expect(app.querySelector('.journey-tabs')).to.equal(null);
   });
 
-  it('recalculates from refreshed cookies when Refresh to continue is clicked', async () => {
+  it('reconciles buttons from refreshed cookies without replacing the original cards', async () => {
     sinon.stub(console, 'error');
     document.cookie = 'partner_user_state={"DXP":{"completedCards":[]}}; Path=/';
     const refreshState = sinon.stub(JourneyCards.prototype, 'refreshState');
@@ -321,6 +321,8 @@ describe('tiles block logic', () => {
     await Promise.resolve();
     await app.updateComplete;
     expect(refreshState.called).to.be.false;
+    const originalCards = app.toDoCards;
+    const originalCompletedCards = app.completedCards;
     app.handleUserAction = sinon.stub().resolves(false);
     app.querySelector('.journey-card-toggle').click();
     await new Promise((resolve) => { setTimeout(resolve); });
@@ -335,8 +337,12 @@ describe('tiles block logic', () => {
     await app.updateComplete;
 
     expect(refreshState.calledOnce).to.be.true;
-    expect(app.completedCards.map((card) => card.id)).to.deep.equal([1]);
-    expect(app.toDoCards.some((card) => card.id === 1)).to.be.false;
+    expect(app.completedCards).to.equal(originalCompletedCards);
+    expect(app.toDoCards).to.equal(originalCards);
+    expect(app.toDoCards.some((card) => card.id === 1)).to.be.true;
+    expect(app.cardStates.get(1)).to.include({ action: 'undo', disabled: false });
+    expect(app.querySelector('.journey-card-toggle').textContent).to.contain('Undo');
+    expect(app.analyticsCompletedCardCount).to.equal(1);
     expect(app.querySelector('.journey-board-status')).to.equal(null);
     expect(app.querySelector('.journey-board')).to.exist;
     expect(app.querySelector('.journey-tabs')).to.exist;
