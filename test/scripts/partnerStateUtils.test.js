@@ -61,64 +61,6 @@ describe('partnerStateUtils', () => {
     expect(JSON.parse(fetchStub.firstCall.args[1].body).action).to.equal('refreshPartnerUserState');
   });
 
-  it('keeps the request pending until IMS is ready and reads the token at that time', async () => {
-    window.dxpImsReady = false;
-    window.adobeIMS = undefined;
-    const fetchStub = sinon.stub(window, 'fetch').resolves(new Response(JSON.stringify('Card completed'), { status: 200 }));
-    let settled = false;
-    const pending = updateDxpState('cardCompleted', { cards: [7] });
-    pending.then(() => { settled = true; });
-    await Promise.resolve();
-
-    expect(fetchStub.called).to.be.false;
-    expect(settled).to.be.false;
-
-    window.adobeIMS = { getAccessToken: () => ({ token: 'ready-ims-token' }) };
-    window.dxpImsReady = true;
-    window.dispatchEvent(new Event('dxpImsReady'));
-    const result = await pending;
-
-    expect(result.success).to.be.true;
-    expect(result.body).to.equal('Card completed');
-    expect(fetchStub.calledOnce).to.be.true;
-    expect(fetchStub.firstCall.args[1].headers.Authorization).to.equal('ready-ims-token');
-    expect(JSON.parse(fetchStub.firstCall.args[1].body).stateUpdates).to.deep.equal({ cards: [7] });
-    window.dispatchEvent(new Event('dxpImsReady'));
-    await Promise.resolve();
-    expect(fetchStub.calledOnce).to.be.true;
-  });
-
-  it('defers refresh requests until IMS is ready', async () => {
-    window.dxpImsReady = false;
-    const fetchStub = sinon.stub(window, 'fetch').resolves(new Response(JSON.stringify('Refreshed'), { status: 200 }));
-
-    const pending = refreshPartnerAccountState();
-    await Promise.resolve();
-    expect(fetchStub.called).to.be.false;
-
-    window.dxpImsReady = true;
-    window.dispatchEvent(new Event('dxpImsReady'));
-    const result = await pending;
-
-    expect(result.success).to.be.true;
-    expect(fetchStub.calledOnce).to.be.true;
-    expect(fetchStub.firstCall.args[1].headers.Authorization).to.equal('test-ims-token');
-    expect(JSON.parse(fetchStub.firstCall.args[1].body).action).to.equal('refreshPartnerAccountState');
-  });
-
-  it('reports a missing token without making an unauthenticated request', async () => {
-    window.adobeIMS.getAccessToken.returns(null);
-    const fetchStub = sinon.stub(window, 'fetch');
-    const errorLog = sinon.stub(console, 'error');
-
-    const result = await updateDxpState('bookCalendly', { calendly: 'event-id' });
-
-    expect(result.success).to.be.false;
-    expect(result.error.message).to.equal('Partner state update requires an IMS access token');
-    expect(fetchStub.called).to.be.false;
-    expect(errorLog.calledOnce).to.be.true;
-  });
-
   it('accepts a JSON string response without expecting state in the body', async () => {
     const fetchStub = sinon.stub(window, 'fetch').resolves(new Response(JSON.stringify('Calendly booked'), { status: 200 }));
 

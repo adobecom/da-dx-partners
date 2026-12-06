@@ -35,21 +35,16 @@ async function callStateManagement(action, stateUpdates) {
   const controller = new AbortController();
   let timeoutId;
   try {
-    await new Promise((resolve, reject) => {
-      invokeAfterImsIsReady(resolve).catch(reject);
-    });
-
     const imsToken = window.adobeIMS?.getAccessToken?.()?.token;
-    if (!imsToken) throw new Error('Partner state update requires an IMS access token');
-
     const url = getRuntimeActionUrl(RT_DXP_STATE_MANAGEMENT_PATH);
     timeoutId = setTimeout(() => controller.abort(), STATE_REQUEST_TIMEOUT);
+    const headers = { 'Content-Type': 'application/json' };
+    if (imsToken) {
+      headers.Authorization = imsToken;
+    }
     const response = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: imsToken,
-      },
+      headers,
       body: JSON.stringify(buildStateManagementBody(action, stateUpdates)),
       signal: controller.signal,
     });
