@@ -314,7 +314,6 @@ export default class JourneyCards extends LitElement {
           <button class="con-button outline fill journey-board-refresh" type="button" @click="${this.refreshCards}" daa-ll="Journey board | refresh cards" ?disabled="${this.loading}" aria-disabled="${this.loading}">
             <span class="btn-content">
               ${this.blockData.localizedText['{{refresh-cards}}']}
-              <img class="journey-card-btn-icon open-task-icon" src="/eds/img/icons/open-task-arrow.svg" alt="" aria-hidden="true" width="14" height="14" />
             </span>
           </button>
         </div>

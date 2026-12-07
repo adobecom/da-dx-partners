@@ -143,7 +143,6 @@ describe('JourneyCards', () => {
     expect(el.querySelector('.journey-board-refresh').textContent).to.contain('Refresh to continue');
     expect(el.querySelector('.journey-board-refresh').classList.contains('outline')).to.be.true;
     expect(el.querySelector('.journey-board-refresh').classList.contains('fill')).to.be.true;
-    expect(el.querySelector('.journey-board-refresh .btn-content .open-task-icon')).to.exist;
     expect(errorLog.calledOnceWithExactly('Unable to load journey cards:', error)).to.be.true;
   });
 
