@@ -31,11 +31,11 @@ export default class SearchPage {
     this.assetType = page.locator('p').filter({ hasText: 'Type:' });
     this.assetTags = page.locator('p').filter({ hasText: 'Tags:' });
     this.assetSize = page.locator('p').filter({ hasText: 'Size:' });
-    this.viewAssetButton = page.getByRole('button', { name: 'View' });
-    this.downloadAssetButton = page.getByRole('button', { name: 'Download PDF' });
-    this.downloadImageButton = page.getByRole('button', { name: 'Download Image' });
-    this.downloadPPTButton = page.getByRole('button', { name: 'Download PPT' });
-    this.downloadZIPButton = page.getByRole('button', { name: 'Download ZIP' });
+    this.viewAssetButton = page.locator('.asset-preview-block-actions').getByRole('link', { name: 'View' });
+    this.downloadAssetButton = page.getByRole('link', { name: 'Download PDF' });
+    this.downloadImageButton = page.getByRole('link', { name: 'Download Image' });
+    this.downloadPPTButton = page.getByRole('link', { name: 'Download PPT' });
+    this.downloadZIPButton = page.getByRole('link', { name: 'Download ZIP' });
     this.searchAllAssetsButton = page.getByRole('link', { name: 'Search All Assets' });
     this.training = page.locator("//p[@id='titletext' and contains(text(),'Adobe Digital Experience Partner Training')]");
     this.loader = page.locator('.progress-circle-wrapper');

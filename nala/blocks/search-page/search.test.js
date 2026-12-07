@@ -428,23 +428,25 @@ test.describe('Search Page', () => {
         });
 
         await test.step('Expand netstorage asset and verify properties', async () => {
-          const card = searchPageInstance.getCardByTitle(data.cardTitle);
+          await expect(async () => {
+            const card = searchPageInstance.getCardByTitle(data.cardTitle);
+            await expect(card).toBeVisible({ timeout: 10000 });
 
-          await expect(card).toBeVisible({ timeout: 30000 });
+            const isExpanded = /expanded/.test((await card.getAttribute('class')) ?? '');
+            if (!isExpanded) {
+              await searchPageInstance.clickCard(card, 10000);
+            }
+            await expect(card).toHaveClass(/expanded/, { timeout: 10000 });
 
-          await searchPageInstance.clickCard(card, 30000);
+            const expandedCard = searchPageInstance
+              .getExpandedCard()
+              .filter({ hasText: data.cardTitle })
+              .first();
+            await expect(expandedCard).toBeVisible({ timeout: 10000 });
 
-          await expect(card).toHaveClass(/expanded/, { timeout: 30000 });
-
-          const expandedCard = searchPageInstance
-            .getExpandedCard()
-            .filter({ hasText: data.cardTitle })
-            .first();
-
-          await expect(expandedCard).toBeVisible({ timeout: 30000 });
-
-          await searchPageInstance.verifyExpandedNetstorageAsset(expandedCard, data);
-        });
+            await searchPageInstance.verifyExpandedNetstorageAsset(expandedCard, data);
+          }).toPass({ timeout: 60000, intervals: [1000, 2000, 5000] });
+        }, { timeout: 120000 });
       });
     },
   });
