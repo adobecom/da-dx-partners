@@ -256,4 +256,40 @@ test.describe('Search Page Trainings', () => {
       await trainingPage.verifyCardMetadata(data);
     });
   });
+
+  test(`${features[7].name},${features[7].tags}`, async ({ page }) => {
+    const { data } = features[7];
+
+    await test.step('Go to on-demand trainings page and sign in as Platinum user', async () => {
+      await page.goto(features[7].path);
+      await signInPage.signInButton.waitFor({ state: 'visible', timeout: 30000 });
+      await signInPage.signInButton.click();
+      await signInPage.signIn(page, data.partnerLevel);
+      await signInPage.profileIconButton.waitFor({ state: 'visible', timeout: 30000 });
+    });
+
+    let initialResultsCount;
+
+    await test.step('Record initial number of trainings', async () => {
+      await expect(async () => {
+        initialResultsCount = await trainingPage.getCardsResultsCount();
+        expect(initialResultsCount).toBeGreaterThan(0);
+      }).toPass({ timeout: 10000, intervals: [500, 1000] });
+    });
+
+    await test.step('Search with first keyword and verify no results', async () => {
+      await trainingPage.searchCardCollectionInput(data.firstSearchKeyword);
+      await trainingPage.verifyNoResultsShown(data.noResultsMessage);
+    });
+
+    await test.step('Clear search and verify results are restored', async () => {
+      await trainingPage.clearAllCardCollectionFilters();
+      await trainingPage.verifyCardsResultsCount(initialResultsCount);
+    });
+
+    await test.step('Search with second keyword and verify no results', async () => {
+      await trainingPage.searchCardCollectionInput(data.secondSearchKeyword);
+      await trainingPage.verifyNoResultsShown(data.noResultsMessage);
+    });
+  });
 });

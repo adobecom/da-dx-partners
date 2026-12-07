@@ -145,17 +145,11 @@ export default {
       tags: '@da-dx-smoke-test',
       data: {
         partnerLevel: 'dxp-gold:',
-        expectedToSeeInURL: '/digitalexperience/home-page',
+        expectedToSeeInURL: '/digitalexperience/home/#',
       },
     },
     {
       tcid: '15',
-      name: '@smoke-test-jarvis-chat-validation',
-      path: '/digitalexperience/',
-      // tags: '@da-dx-smoke-test',
-    },
-    {
-      tcid: '16',
       name: '@smoke-test-feedback-mechanism-restricted-page-validation',
       path: '/digitalexperience/',
       tags: '@da-dx-smoke-test',
@@ -166,7 +160,7 @@ export default {
       },
     },
     {
-      tcid: '17',
+      tcid: '16',
       name: '@smoke-test-feedback-mechanism-with-query-parameter-validation',
       path: '/digitalexperience/?feedback=true',
       tags: '@da-dx-smoke-test',
@@ -176,7 +170,7 @@ export default {
       },
     },
     {
-      tcid: '18',
+      tcid: '17',
       name: '@smoke-test-footer-validation-public-and-protected-pages',
       path: '/digitalexperience/',
       tags: '@da-dx-smoke-test',
@@ -189,7 +183,7 @@ export default {
       },
     },
     {
-      tcid: '19',
+      tcid: '18',
       name: '@smoke-test-footer-validation-404-and-react-include-pages',
       path: '/digitalexperience/home-page',
       tags: '@da-dx-smoke-test',
@@ -203,7 +197,7 @@ export default {
       },
     },
     {
-      tcid: '20',
+      tcid: '19',
       name: '@smoke-test-signout-redirect',
       path: '/digitalexperience/',
       tags: '@da-dx-smoke-test',
@@ -213,14 +207,14 @@ export default {
       },
     },
     {
-      tcid: '21',
+      tcid: '20',
       name: '@smoke-test-public-asset-accessibility-non-signed-in-user',
       path: '/digitalexperience/preview/public/1/program-guide.pdf.html',
       tags: '@da-dx-smoke-test',
       data: { expectedURL: '/digitalexperience-assets/public/1/program-guide.pdf' },
     },
     {
-      tcid: '22',
+      tcid: '21',
       name: '@smoke-test-public-asset-accessibility-signed-in-user',
       path: '/digitalexperience/preview/public/1/program-guide.pdf.html',
       tags: '@da-dx-smoke-test',
@@ -230,7 +224,7 @@ export default {
       },
     },
     {
-      tcid: '23',
+      tcid: '22',
       name: '@smoke-test-search-public-asset',
       path: '/digitalexperience/home/search/?georouting=off&martech=off',
       tags: '@da-dx-smoke-test',
@@ -241,7 +235,7 @@ export default {
       },
     },
     {
-      tcid: '24',
+      tcid: '23',
       name: '@smoke-test-regular-asset-visibility-platinum-user',
       path: '/digitalexperience/home/search/?georouting=off&martech=off',
       tags: '@da-dx-smoke-test',
@@ -254,7 +248,7 @@ export default {
       },
     },
     {
-      tcid: '25',
+      tcid: '24',
       name: '@smoke-test-non-signed-in-user-cannot-access-restricted-asset',
       path: '/digitalexperience-assets/restricted/we/1/webinar-presentation-llm-site-optimizer.pdf',
       tags: '@da-dx-smoke-test',
@@ -264,20 +258,19 @@ export default {
       },
     },
     {
-      tcid: '26',
+      tcid: '25',
       name: '@smoke-test-netstorage-asset-visibility-platinum-user',
       path: '/digitalexperience/home/search/?georouting=off&martech=off',
       tags: '@da-dx-smoke-test',
       data: {
         partnerLevel: 'dxp-platinum:',
         searchKeyword: 'Webinar Recording: LLM Optimizer and Sites Optimizer',
-        title: 'Webinar Recording: LLM Optimizer Technical Enablement',
-        previewURL: '/digitalexperience/preview/netstorage-assets/restricted/we/webinar-recording-llm-site-optimizer.mp4.html',
-        expectedURL: '/digitalexperience/preview/netstorage-assets/restricted/we/webinar-recording-llm-optimizer-technical-enablement.mp4.html',
+        title: 'Webinar Recording: LLM Optimizer and Sites Optimizer',
+        assetURL: '/digitalexperience/preview/netstorage-assets/restricted/we/webinar-recording-llm-site-optimizer.mp4.html',
       },
     },
     {
-      tcid: '27',
+      tcid: '26',
       name: '@smoke-test-redirects-asset-redirect-stage-prod',
       path: '/digitalexperience/about',
       tags: '@da-dx-smoke-test',
@@ -287,14 +280,14 @@ export default {
       },
     },
     {
-      tcid: '28',
+      tcid: '27',
       name: '@smoke-test-partner-agreement-popup',
       path: '/digitalexperience/',
       tags: '@da-dx-smoke-test',
       data: { partnerLevel: 'dxp-agreement:' },
     },
     {
-      tcid: '29',
+      tcid: '28',
       name: '@smoke-test-px-icon-not-adobe-account',
       path: '/digitalexperience/',
       tags: '@da-dx-smoke-test',

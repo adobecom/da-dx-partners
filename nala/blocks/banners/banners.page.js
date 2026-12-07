@@ -1,3 +1,5 @@
+import { expect } from '@playwright/test';
+
 export default class BannersPage {
   constructor(page) {
     this.page = page;
@@ -31,5 +33,19 @@ export default class BannersPage {
     const date = new Date();
     date.setDate(date.getDate() + daysOffset);
     return date;
+  }
+
+  async verifyExpiryDaysIsWholeNumber(expectedDays, banner = this.bctqBanner) {
+    await expect(banner).toBeVisible({ timeout: 30000 });
+    await expect(banner).toContainText(/expire in\s+[\d.,]+\s*days?/i, { timeout: 30000 });
+
+    const text = await banner.innerText();
+    const rawDays = text.match(/expire in\s+([\d.,]+)\s*days?/i)[1];
+
+    expect(rawDays, `Expiry days "${rawDays}" should be a whole number`).toMatch(/^\d+$/);
+    expect(
+      Math.abs(Number(rawDays) - expectedDays),
+      `Displayed ${rawDays} days, expected ${expectedDays} (±1)`,
+    ).toBeLessThanOrEqual(1);
   }
 }

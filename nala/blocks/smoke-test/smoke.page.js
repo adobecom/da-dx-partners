@@ -51,8 +51,8 @@ export default class SmokeTest {
     this.cardCollectionSortButton = page.getByRole('button', { name: 'date: newest' });
     this.globalFooter = page.locator('.global-footer');
     this.signOutButton = page.getByRole('link', { name: 'Sign Out' });
-    this.viewAssetButton = page.getByRole('button', { name: 'View' });
-    this.downloadAssetButton = page.getByRole('button', { name: 'Download PDF' });
+    this.viewAssetButton = page.getByRole('link', { name: 'View' });
+    this.downloadAssetButton = page.getByRole('link', { name: 'Download PDF' });
     this.downloadAssetLink = this.downloadAssetButton.getByRole('link', { name: 'Download PDF' });
     this.assetPreviewCards = page.locator('search-card.card-wrapper');
     this.assetTitlePreview = page.locator('.asset-preview-block-header');

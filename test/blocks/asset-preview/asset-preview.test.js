@@ -426,6 +426,52 @@ describe('AssetPreview - setData() pdfPreviewUrl', () => {
   });
 });
 
+describe('AssetPreview - render() actions', () => {
+  [
+    { extension: 'docx', fileType: 'Word', label: 'Download Word' },
+    { extension: 'pdf', fileType: 'PDF', label: 'Download PDF' },
+  ].forEach(({ extension, fileType, label }) => {
+    it(`renders ${fileType} actions as standalone links without nested controls`, () => {
+      const el = makeInstance();
+      el.assetHasData = true;
+      el.isLoading = false;
+      el.title = 'Test asset';
+      el.url = `https://example.com/asset.${extension}`;
+      el.webinarPresentation = 'https://example.com/presentation.pdf';
+      el.fileFormatTags = [{ title: fileType }];
+      el.blockData.localizedText[`{{${label}}}`] = label;
+      el.blockData.localizedText['{{Download PDF}}'] = 'Download PDF';
+      const container = document.createElement('div');
+      render(el.render(), container);
+
+      const actions = container.querySelector('.asset-preview-block-actions');
+      expect(actions.querySelectorAll('button')).to.have.lengthOf(0);
+      expect(actions.querySelectorAll('a a')).to.have.lengthOf(0);
+      const downloads = actions.querySelectorAll(':scope > a.filled[download]');
+      expect(downloads).to.have.lengthOf(2);
+      expect(downloads[0].getAttribute('href')).to.equal(el.url);
+      expect(downloads[0].getAttribute('download')).to.equal(el.title);
+      expect(downloads[0].textContent).to.equal(label);
+      expect(downloads[0].getAttribute('daa-ll')).to.equal(label);
+      expect(downloads[1].getAttribute('href')).to.equal(el.webinarPresentation);
+      expect(downloads[1].getAttribute('download')).to.equal('Test asset_presentation');
+      expect(downloads[1].textContent).to.equal('Download PDF');
+      expect(downloads[1].getAttribute('daa-ll')).to.equal('Download PDF');
+
+      const view = actions.querySelector(':scope > a.outline');
+      if (fileType === 'PDF') {
+        expect(view).to.exist;
+        expect(view.getAttribute('href')).to.equal(el.url);
+        expect(view.getAttribute('target')).to.equal('_blank');
+        expect(view.getAttribute('rel')).to.equal('noopener noreferrer');
+        expect(view.getAttribute('daa-ll')).to.equal('View');
+      } else {
+        expect(view).to.equal(null);
+      }
+    });
+  });
+});
+
 describe('AssetPreview - render() metadata details', () => {
   it('marks the redundant asset thumbnail as decorative', () => {
     const el = makeInstance();
@@ -605,6 +651,60 @@ describe('AssetPreview - setData() chapters', () => {
   });
 });
 
+describe('AssetPreview - restricted folder video without partner levels', () => {
+  const originalUrl = window.location.href;
+
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/digitalexperience/preview/restricted/video-without-tags.html');
+  });
+
+  afterEach(() => {
+    window.history.replaceState(null, '', originalUrl);
+    sinon.restore();
+    document.body.innerHTML = '';
+  });
+
+  it('hides the player and shows the restricted message for anonymous users', async () => {
+    if (!customElements.get('asset-preview')) customElements.define('asset-preview', AssetPreview);
+    const restrictedMessage = 'Access to view or download this asset is restricted to registered partners. Login or register now.';
+    document.body.innerHTML = `<div class="fragment"><p>${restrictedMessage}</p></div>`;
+
+    const fetchStub = sinon.stub(window, 'fetch').resolves({ ok: false, status: 404 });
+    fetchStub.withArgs(getCaasTagsUrl()).resolves({
+      ok: true,
+      json: async () => ({ namespaces: { caas: { tags: { 'file-format': { tags: { video: { tagId: 'caas:file-format/video', title: 'Video' } } } } } } }),
+    });
+    fetchStub.withArgs(sinon.match((url) => String(url).includes('assetmetadata.json'))).resolves({
+      status: 200,
+      json: async () => ({
+        title: 'Video from a restricted folder without tags',
+        url: 'https://partners.stage.adobe.com/digitalexperience-assets/restricted/video-without-tags.mp4',
+        aemPath: '/content/dam/dxp/restricted/video-without-tags.mp4',
+        fileType: 'video/mp4',
+        partnerLevel: [],
+        previewImage: mockPreviewImage,
+        tags: ['caas:adobe-partners/collections/resource', 'caas:file-format/video'],
+      }),
+    });
+
+    const el = document.createElement('asset-preview');
+    el.blockData = { localizedText: {}, tableData: [], isAEM: false };
+    document.body.appendChild(el);
+
+    const deadline = Date.now() + 2000;
+    while (!el.querySelector('.asset-preview-block-details-left .fragment') && Date.now() < deadline) {
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((resolve) => { setTimeout(resolve, 10); });
+    }
+
+    expect(el.isLoading).to.be.false;
+    expect(el.isVideo).to.be.true;
+    expect(el.querySelector('asset-video-player')).to.equal(null);
+    expect(el.querySelector('.asset-preview-block-actions')).to.equal(null);
+    expect(el.querySelector('.asset-preview-block-details-left').textContent).to.include(restrictedMessage);
+  });
+});
+
 describe('AssetPreview - utility methods', () => {
   afterEach(() => sinon.restore());
 
@@ -652,6 +752,28 @@ describe('AssetPreview - utility methods', () => {
     const el = makeInstance();
     el.assetPartnerLevel = ['gold'];
     expect(el.isRestrictedAssetForUser()).to.be.true;
+  });
+
+  it('isRestrictedAssetForUser restricts restricted-folder assets without partner levels for anonymous users', () => {
+    const el = makeInstance();
+    el.assetPartnerLevel = [];
+    el.aemPath = '/content/dam/dxp/restricted/video-without-tags.mp4';
+    expect(el.isRestrictedAssetForUser()).to.be.true;
+
+    el.aemPath = '/content/dam/dxp/unrestricted/video.mp4';
+    expect(el.isRestrictedAssetForUser()).to.be.false;
+  });
+
+  it('isRestrictedAssetForUser allows restricted-folder assets without partner levels for signed-in users', () => {
+    const el = makeInstance();
+    el.assetPartnerLevel = [];
+    el.aemPath = '/content/dam/dxp/restricted/video-without-tags.mp4';
+    document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { level: 'gold' } }))}; path=/`;
+    try {
+      expect(el.isRestrictedAssetForUser()).to.be.false;
+    } finally {
+      document.cookie = 'partner_data=; path=/; Max-Age=0';
+    }
   });
 
   it('getTagsTitlesString joins tag titles with comma', () => {

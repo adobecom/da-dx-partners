@@ -1,5 +1,5 @@
 import showToast from '../../components/Toast.js';
-import { refreshPartnerAccountState, updatePartnerAccountState } from '../../scripts/partnerStateUtils.js';
+import { refreshPartnerAccountState, updateDxpState } from '../../scripts/partnerStateUtils.js';
 import {
   getLibs,
   getCurrentProgramType,
@@ -10,17 +10,11 @@ import { keepInlineFragmentInDOM, getConfig, localizationPromises, populateLocal
 
 const miloLibs = getLibs();
 
-const CALENDLY_RETRY_DELAY_MS = 200;
-
 let calendlyScriptPromise;
 
 const CALENDLY_ERROR_TOAST = { toastNegative: 'Unable to save your booking. Please contact support if the issue persists.' };
 
 const CALENDLY_DOUBLE_BOOKING_TOAST = { toastNegative: 'A session is already scheduled for your account. Our team will reach out to help coordinate your bookings.' };
-
-const delay = (ms) => new Promise((resolve) => {
-  setTimeout(resolve, ms);
-});
 
 function getCalendlyEventId(eventUri) {
   if (!eventUri || typeof eventUri !== 'string') return null;
@@ -71,24 +65,14 @@ async function showDoubleBookingToast() {
   showToast('calendly', false, null, CALENDLY_DOUBLE_BOOKING_TOAST);
 }
 
-async function updateCalendlyState(eventId, isRetry = false) {
-  const result = await updatePartnerAccountState({ calendly: eventId });
+async function updateCalendlyState(eventId) {
+  const result = await updateDxpState('bookCalendly', { calendly: eventId });
 
   if (result.success) return;
 
-  if (result.status === 400 || result.status === 409) {
-    if (hasCalendlyBooked()) {
-      await showDoubleBookingToast();
-      return;
-    }
-
-    if (!isRetry) {
-      await delay(CALENDLY_RETRY_DELAY_MS);
-      await updateCalendlyState(eventId, true);
-      return;
-    }
-
-    await showCalendlyErrorToast();
+  if (result.status === 400
+      && (result.errorText === 'Calendly already booked' || hasCalendlyBooked())) {
+    await showDoubleBookingToast();
     return;
   }
 

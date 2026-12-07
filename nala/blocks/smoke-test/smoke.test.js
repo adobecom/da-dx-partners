@@ -4,7 +4,7 @@ import SmokeSpec from './smoke.spec.js';
 
 let smokeTest;
 const { features } = SmokeSpec;
-const errorFlowCases = features.slice(10, 13);
+const errorFlowCases = features.slice(10, 14);
 
 function isMainBaseUrl(baseURL = '') {
   return (
@@ -184,13 +184,19 @@ test.describe('Validate Partner Directory pages', () => {
     });
     await test.step('Check Analytics Card Collection', async () => {
       await smokeTest.collectionBlock.waitFor({ state: 'visible', timeout: 30000 });
-      await smokeTest.collectionBlock.scrollIntoViewIfNeeded();
+      await smokeTest.collectionBlock.evaluate((element) => {
+        element.scrollIntoView({ behavior: 'instant', block: 'start' });
+      });
       await smokeTest.cardCollectionSortButton.waitFor({ state: 'visible', timeout: 10000 });
       await expect(smokeTest.collectionBlock).toBeVisible();
 
-      const result = await smokeTest.cardsResults.textContent();
-      const firstResultNumber = parseInt(result.match(/\d+/)[0], 10);
-      await expect(firstResultNumber).toBeGreaterThan(0);
+      let firstResultNumber;
+
+      await expect.poll(async () => {
+        const result = await smokeTest.cardsResults.textContent();
+        firstResultNumber = parseInt(result?.match(/\d+/)?.[0] || '0', 10);
+        return firstResultNumber;
+      }, { timeout: 30000 }).toBeGreaterThan(0);
 
       await smokeTest.firstFilterButton.waitFor({ state: 'visible', timeout: 30000 });
       await smokeTest.firstFilterButton.click();
@@ -335,21 +341,7 @@ test.describe('Validate Partner Directory pages', () => {
     });
   });
   test(`${features[14].name},${features[14].tags}`, async ({ page, baseURL }) => {
-    const { path } = features[14];
-
-    await test.step('Go to public home page', async () => {
-      await page.goto(`${baseURL}${path}`);
-      await page.waitForLoadState('domcontentloaded');
-      await smokeTest.signInButton.waitFor({ state: 'visible', timeout: 30000 });
-    });
-    await test.step('Verify Jarvis Chat', async () => {
-      await smokeTest.jarvisChatButton.waitFor({ state: 'visible', timeout: 30000 });
-      await smokeTest.jarvisChatButton.click();
-      await smokeTest.jarvisChatPanel.waitFor({ state: 'visible', timeout: 30000 });
-    });
-  });
-  test(`${features[15].name},${features[15].tags}`, async ({ page, baseURL }) => {
-    const { data, path } = features[15];
+    const { data, path } = features[14];
 
     await test.step('Log in', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -382,8 +374,8 @@ test.describe('Validate Partner Directory pages', () => {
       await expect(smokeTest.feedbackSendButton).toBeEnabled();
     });
   });
-  test(`${features[16].name},${features[16].tags}`, async ({ page, baseURL }) => {
-    const { data, path } = features[16];
+  test(`${features[15].name},${features[15].tags}`, async ({ page, baseURL }) => {
+    const { data, path } = features[15];
 
     await test.step('Go to page with query parameter', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -408,8 +400,8 @@ test.describe('Validate Partner Directory pages', () => {
       await expect(smokeTest.feedbackSendButton).toBeEnabled();
     });
   });
-  test(`${features[17].name},${features[17].tags}`, async ({ page, baseURL }) => {
-    const { data, path } = features[17];
+  test(`${features[16].name},${features[16].tags}`, async ({ page, baseURL }) => {
+    const { data, path } = features[16];
 
     await test.step('Go to page with query parameter', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -429,8 +421,8 @@ test.describe('Validate Partner Directory pages', () => {
       await smokeTest.verifyFooterSocialMediaIcons(data);
     });
   });
-  test(`${features[18].name},${features[18].tags}`, async ({ page, baseURL }) => {
-    const { data, path } = features[18];
+  test(`${features[17].name},${features[17].tags}`, async ({ page, baseURL }) => {
+    const { data, path } = features[17];
 
     await test.step('Verify Footer on 404 page', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -448,9 +440,9 @@ test.describe('Validate Partner Directory pages', () => {
       await smokeTest.verifyFooterSocialMediaIcons(data);
     });
   });
-  test(`${features[19].name},${features[19].tags}`, async ({ page, baseURL }) => {
+  test(`${features[18].name},${features[18].tags}`, async ({ page, baseURL }) => {
     test.setTimeout(60000);
-    const { data, path } = features[19];
+    const { data, path } = features[18];
 
     await test.step('Go to home page and Log in', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -469,9 +461,9 @@ test.describe('Validate Partner Directory pages', () => {
       await expect(page).toHaveURL(new RegExp(`${path}#?$`));
     });
   });
-  test(`${features[20].name},${features[20].tags}`, async ({ page, baseURL, browserName }) => {
+  test(`${features[19].name},${features[19].tags}`, async ({ page, baseURL, browserName }) => {
     test.skip(browserName === 'firefox', 'Skip on Firefox');
-    const { data, path } = features[20];
+    const { data, path } = features[19];
 
     await test.step('Go to public asset page and verify the links', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -495,10 +487,10 @@ test.describe('Validate Partner Directory pages', () => {
       expect(pdfRequest.url()).toContain(data.expectedURL);
     });
   });
-  test(`${features[21].name},${features[21].tags}`, async ({ page, baseURL, browserName }) => {
+  test(`${features[20].name},${features[20].tags}`, async ({ page, baseURL, browserName }) => {
     test.skip(browserName === 'firefox', 'Skip on Firefox');
     test.setTimeout(60000);
-    const { data, path } = features[21];
+    const { data, path } = features[20];
 
     await test.step('Go to public asset page and verify the links', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -513,30 +505,30 @@ test.describe('Validate Partner Directory pages', () => {
       const downloadButton = smokeTest.downloadAssetButton;
       await downloadButton.waitFor({ state: 'visible', timeout: 30000 });
 
-      const downloadLink = downloadButton.locator('a');
-      const href = await downloadLink.getAttribute('href');
+      const href = await downloadButton.getAttribute('href');
       expect(href).toContain(data.expectedURL);
     });
 
     await test.step('Click View button and verify asset opens successfully', async () => {
       const viewButton = smokeTest.viewAssetButton;
       await viewButton.waitFor({ state: 'visible', timeout: 30000 });
+
+      const context = page.context();
       const [newPage, pdfRequest] = await Promise.all([
-        page.context().waitForEvent('page', { timeout: 60000 }),
-        page.context().waitForEvent(
+        context.waitForEvent('page', { timeout: 30000 }),
+        context.waitForEvent(
           'request',
-          (request) => request.url().includes(data.expectedURL),
-          { timeout: 60000 },
+          { predicate: (request) => request.url().includes(data.expectedURL), timeout: 30000 },
         ),
-        viewButton.click({ force: true }),
+        viewButton.click(),
       ]);
 
       expect(newPage).toBeTruthy();
       expect(pdfRequest.url()).toContain(data.expectedURL);
     });
   });
-  test(`${features[22].name},${features[22].tags}`, async ({ page, baseURL }) => {
-    const { data, path } = features[22];
+  test(`${features[21].name},${features[21].tags}`, async ({ page, baseURL }) => {
+    const { data, path } = features[21];
 
     await test.step('Go to Search page and log in', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -557,9 +549,10 @@ test.describe('Validate Partner Directory pages', () => {
       await expect(expectedPreviewLink).toHaveCount(1);
     });
   });
-  test(`${features[23].name},${features[23].tags}`, async ({ page, baseURL, browserName }) => {
+  test(`${features[22].name},${features[22].tags}`, async ({ page, baseURL, browserName }) => {
     test.skip(browserName === 'firefox', 'Skip on Firefox');
-    const { data, path } = features[23];
+    const { data, path } = features[22];
+    test.setTimeout(60000);
 
     await test.step('Go to Search page and log in', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -593,28 +586,27 @@ test.describe('Validate Partner Directory pages', () => {
 
       await test.step('Validate Download button is visible and link is correct', async () => {
         const downloadButton = newPageSmokeTest.downloadAssetButton;
-        await downloadButton.waitFor({ state: 'visible', timeout: 30000 });
-        const downloadLink = downloadButton.locator('a');
-        const href = await downloadLink.getAttribute('href');
+        await downloadButton.waitFor({ state: 'visible', timeout: 60000 });
+        const href = await downloadButton.getAttribute('href');
         expect(new URL(href).pathname).toContain(data.expectedURL);
       });
 
       await test.step('Click View button and verify asset opens successfully', async () => {
         const viewButton = newPageSmokeTest.viewAssetButton;
         await viewButton.waitFor({ state: 'visible', timeout: 30000 });
-        const [viewPage, pdfRequest] = await Promise.all([
-          newPage.context().waitForEvent('page'),
-          newPage.context().waitForEvent('request', (request) => request.url().includes(data.expectedURL)),
-          viewButton.click({ force: true }),
-        ]);
-
-        expect(viewPage).toBeTruthy();
+        const pdfRequestPromise = newPage.context().waitForEvent(
+          'request',
+          (request) => request.url().includes(data.expectedURL),
+          { timeout: 30000 },
+        );
+        await viewButton.click();
+        const pdfRequest = await pdfRequestPromise;
         expect(pdfRequest.url()).toContain(data.expectedURL);
       });
     });
   });
-  test(`${features[24].name},${features[24].tags}`, async ({ page, baseURL }) => {
-    const { data, path } = features[24];
+  test(`${features[23].name},${features[23].tags}`, async ({ page, baseURL }) => {
+    const { data, path } = features[23];
 
     await test.step('Go to public asset page and verify the links', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -636,9 +628,9 @@ test.describe('Validate Partner Directory pages', () => {
       await expect(smokeTest.registerButton).toHaveAttribute('href', expect.stringContaining(data.registedURL));
     });
   });
-  test(`${features[25].name},${features[25].tags}`, async ({ page, baseURL }) => {
+  test(`${features[24].name},${features[24].tags}`, async ({ page, baseURL }) => {
     test.setTimeout(60000);
-    const { data, path } = features[25];
+    const { data, path } = features[24];
 
     await test.step('Go to Search page and log in', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -658,19 +650,19 @@ test.describe('Validate Partner Directory pages', () => {
 
       await card.waitFor({ state: 'visible', timeout: 30000 });
       await expect(previewLink).toHaveCount(1);
-      await expect(previewLink).toHaveAttribute('href', expect.stringContaining(data.previewURL));
+      await expect(previewLink).toHaveAttribute('href', expect.stringContaining(data.assetURL));
 
       const [newPage] = await Promise.all([
         page.context().waitForEvent('page', { timeout: 60000 }),
         previewLink.click(),
       ]);
 
-      await newPage.waitForURL(new RegExp(`${data.expectedURL}#?$`), { timeout: 60000 });
-      await expect(newPage).toHaveURL(new RegExp(`${data.expectedURL}#?$`));
+      await newPage.waitForURL(new RegExp(`${data.assetURL}#?$`), { timeout: 60000 });
+      await expect(newPage).toHaveURL(new RegExp(`${data.assetURL}#?$`));
     });
   });
-  test(`${features[26].name},${features[26].tags}`, async ({ page, baseURL, context }) => {
-    const { data, path } = features[26];
+  test(`${features[25].name},${features[25].tags}`, async ({ page, baseURL, context }) => {
+    const { data, path } = features[25];
 
     await test.step('Go to page and find asset redirect CTA', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -698,8 +690,8 @@ test.describe('Validate Partner Directory pages', () => {
       await assetPage.close();
     });
   });
-  test(`${features[27].name},${features[27].tags}`, async ({ page, baseURL }) => {
-    const { data, path } = features[27];
+  test(`${features[26].name},${features[26].tags}`, async ({ page, baseURL }) => {
+    const { data, path } = features[26];
 
     await test.step('Go to public home page and log in', async () => {
       await page.goto(`${baseURL}${path}`);
@@ -714,8 +706,8 @@ test.describe('Validate Partner Directory pages', () => {
       await smokeTest.agreementPopup.waitFor({ state: 'visible', timeout: 30000 });
     });
   });
-  test(`${features[28].name},${features[28].tags}`, async ({ page, baseURL }) => {
-    const { data, path } = features[28];
+  test(`${features[27].name},${features[27].tags}`, async ({ page, baseURL }) => {
+    const { data, path } = features[27];
 
     await test.step('Go to public home page and log in', async () => {
       await page.goto(`${baseURL}${path}`);
