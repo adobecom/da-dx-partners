@@ -409,12 +409,44 @@ test.describe('Search Page', () => {
 
       // @search-page-netstorage-asset-properties-validation
       test(`${features[18].name},${features[18].tags}`, async () => {
+        test.setTimeout(120000);
         const { data } = features[18];
         const page = getPage();
         const searchPageInstance = getSearchPage();
 
-        await test.step('Go to search page and sign in as Community user', async () => {
+        const sortedTexts = async (locator) => (await locator.allTextContents())
+          .map((text) => text.trim().toLowerCase())
+          .sort();
+
+        const expandAndValidateTags = async (title, tags) => {
+          const card = searchPageInstance.getCardByTitle(title);
+
+          await expect(async () => {
+            await expect(card).toBeVisible({ timeout: 5000 });
+            const isExpanded = /expanded/.test((await card.getAttribute('class')) ?? '');
+            if (!isExpanded) {
+              await card.click({ timeout: 5000 });
+            }
+            await expect(card).toHaveClass(/expanded/, { timeout: 3000 });
+          }).toPass({ timeout: 30000, intervals: [500, 1000, 2000] });
+
+          const expandedCard = searchPageInstance
+            .getExpandedCard()
+            .filter({ hasText: title })
+            .first();
+          await expect(expandedCard).toBeVisible({ timeout: 30000 });
+
+          await expect.poll(
+            () => sortedTexts(searchPageInstance.getCardTagByText(expandedCard, /.+/)),
+            { timeout: 30000, message: `Tags in "${title}" do not match the spec` },
+          ).toEqual(tags.map((tag) => tag.trim().toLowerCase()).sort());
+
+          return expandedCard;
+        };
+
+        await test.step('Go to search page', async () => {
           await goTo(page, features[18].path);
+          await searchPageInstance.waitForResultsToSettle();
         });
 
         await test.step('Search for netstorage asset', async () => {
@@ -427,26 +459,21 @@ test.describe('Search Page', () => {
           await expect.poll(async () => searchPageInstance.getNumberOfResults(), { timeout: 15000 }).toBe(data.expectedResultCount);
         });
 
-        await test.step('Expand netstorage asset and verify properties', async () => {
-          await expect(async () => {
-            const card = searchPageInstance.getCardByTitle(data.cardTitle);
-            await expect(card).toBeVisible({ timeout: 10000 });
+        let expandedCard;
+        await test.step('Expand netstorage asset and validate tags', async () => {
+          expandedCard = await expandAndValidateTags(data.cardTitle, data.cardTags);
+        });
 
-            const isExpanded = /expanded/.test((await card.getAttribute('class')) ?? '');
-            if (!isExpanded) {
-              await searchPageInstance.clickCard(card, 10000);
-            }
-            await expect(card).toHaveClass(/expanded/, { timeout: 10000 });
-
-            const expandedCard = searchPageInstance
-              .getExpandedCard()
-              .filter({ hasText: data.cardTitle })
-              .first();
-            await expect(expandedCard).toBeVisible({ timeout: 10000 });
-
-            await searchPageInstance.verifyExpandedNetstorageAsset(expandedCard, data);
-          }).toPass({ timeout: 60000, intervals: [1000, 2000, 5000] });
-        }, { timeout: 120000 });
+        await test.step('Verify netstorage asset properties', async () => {
+          await expect(searchPageInstance.getCardDateLocator(expandedCard))
+            .toContainText(data.lastModifiedDate, { timeout: 15000 });
+          await expect(searchPageInstance.getCardSizeLocator(expandedCard))
+            .toContainText(data.cardSize, { timeout: 15000 });
+          await expect(expandedCard.getByText(data.description, { exact: true }))
+            .toBeVisible({ timeout: 30000 });
+          await searchPageInstance.verifyCardVideoIcon(expandedCard);
+          await searchPageInstance.verifyCardPreviewButtonLink(expandedCard, data.previewUrl);
+        });
       });
     },
   });
