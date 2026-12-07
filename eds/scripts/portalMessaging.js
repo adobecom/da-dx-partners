@@ -9,7 +9,6 @@ import {
 } from './utils.js';
 import { PERSONALIZATION_CONDITIONS, PERSONALIZATION_PLACEHOLDERS } from './personalizationConfigDX.js';
 import { personalizePage, personalizePlaceholders } from './personalization.js';
-import { rewriteLinks } from './rewriteLinks.js';
 
 export async function loadPopupFragment(popupFragment, modal = 'partner agreement') {
   const response = await fetch(popupFragment);
@@ -104,6 +103,7 @@ export async function portalMessaging(miloLibs, partnerAgreementDisplayed) {
   preventModalClose(modal);
   const { loadArea } = await import(`${miloLibs}/utils/utils.js`);
   await loadArea(modal);
+  const { rewriteLinks } = await import('./rewriteLinks.js');
   personalizePlaceholders(PERSONALIZATION_PLACEHOLDERS, modal, getCurrentProgramType());
   personalizePage(modal);
   rewriteLinks(modal);

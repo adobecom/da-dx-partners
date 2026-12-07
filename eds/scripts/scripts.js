@@ -10,6 +10,7 @@
  * governing permissions and limitations under the License.
  */
 
+import './styles.js';
 import {
   prodHosts,
   setLibs,
@@ -25,15 +26,9 @@ import {
   PARTNER_AGREEMENT_POPUP,
   previewHosts,
 } from './utils.js';
-import { sidekickListener } from '../blocks/utils/utils.js';
 import { applyPagePersonalization } from './personalization.js';
-import { rewriteLinks } from './rewriteLinks.js';
 import { prependContent } from './portalMessaging.js';
-import showNextPopup from './showNextPopup.js';
 // import PartnerNews  from '../blocks/partner-news/PartnerNews.js';
-
-// Add project-wide style path here.
-const STYLES = '/eds/styles/styles.css';
 
 // Use 'https://milo.adobe.com/libs' if you cannot map '/libs' to milo's origin.
 const LIBS = '/libs';
@@ -113,17 +108,6 @@ const CONFIG = {
 
 const miloLibs = setLibs(LIBS);
 
-(function loadStyles() {
-  const paths = [`${miloLibs}/styles/styles.css`];
-  if (STYLES) { paths.push(STYLES); }
-  paths.forEach((path) => {
-    const link = document.createElement('link');
-    link.setAttribute('rel', 'stylesheet');
-    link.setAttribute('href', path);
-    document.head.appendChild(link);
-  });
-}());
-
 function setUpPage() {
   updateNavigation();
   updateFooter();
@@ -140,6 +124,10 @@ async function loadPage() {
 
   setConfig({ ...CONFIG, miloLibs });
   await loadArea();
+  const [{ rewriteLinks }, { default: showNextPopup }] = await Promise.all([
+    import('./rewriteLinks.js'),
+    import('./showNextPopup.js'),
+  ]);
   applyPagePersonalization();
   rewriteLinks(document.querySelector('main') ?? document);
   window.addEventListener(SHOW_NEXT_POPUP, async (e) => {
@@ -163,6 +151,7 @@ async function loadPage() {
   await Promise.all([feedback, popup]);
 
   if (previewHosts.includes(window.location.host)) {
+    const { sidekickListener } = await import('../blocks/utils/utils.js');
     sidekickListener();
   }
 
