@@ -304,14 +304,12 @@
   line-height: var(--type-heading-l-lh);
 }
 
-.journey-board .journey-card .con-button.fill[aria-disabled="true"],
-.journey-board  .journey-board-refresh .con-button.fill[aria-disabled="true"] {
+.journey-board .journey-card .con-button.fill[aria-disabled="true"] {
   background: var(--text-color);
   border-color: var(--text-color);
   color: var(--color-white);
 }
 
-.journey-board .journey-card .con-button.fill[aria-disabled="true"]:hover,
-.journey-board  .journey-board-refresh .con-button.fill[aria-disabled="true"]:hover {
+.journey-board .journey-card .con-button.fill[aria-disabled="true"]:hover {
  cursor:default;
 }
