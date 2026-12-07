@@ -417,6 +417,61 @@ export function partnerCookieContainsValue(key, value) {
   return cookieValue.includes(value.toLowerCase());
 }
 
+export const PAB_SEGMENT_VALUES = {
+  'partner-pab-value-americas': 'value - americas',
+  'partner-pab-value-emea': 'value - emea',
+  'partner-pab-value-japac': 'value - japac',
+  'partner-pab-partners-by-design-americas': 'partners by design - americas',
+  'partner-pab-partners-by-design-emea': 'partners by design - emea',
+  'partner-pab-partners-by-design-japac': 'partners by design - japac',
+  'partner-pab-readiness-americas': 'readiness - americas',
+  'partner-pab-readiness-emea': 'readiness - emea',
+  'partner-pab-readiness-japac': 'readiness - japac',
+  'partner-pab-economics-americas': 'economics - americas',
+  'partner-pab-economics-emea': 'economics - emea',
+  'partner-pab-economics-japac': 'economics - japac',
+  'partner-pab-scale-americas': 'scale - americas',
+  'partner-pab-scale-emea': 'scale - emea',
+  'partner-pab-scale-japac': 'scale - japac',
+};
+
+export const PAB_SEGMENTS = Object.keys(PAB_SEGMENT_VALUES);
+export const PAB_REGION_SEGMENTS = ['partner-pab-americas', 'partner-pab-emea', 'partner-pab-japac'];
+
+function normalizePabValue(value) {
+  return String(value).trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+// Workstream values are formatted as "Workstream - Region", e.g. "Value - Americas".
+function getPabValueRegion(value) {
+  return value.split(' - ').pop();
+}
+
+export function matchesPabConditions(conditions) {
+  const normalizedConditions = conditions.map((condition) => normalizePabValue(condition));
+  const parentConditions = normalizedConditions.filter((condition) => PAB_REGION_SEGMENTS.includes(condition));
+  const childConditions = normalizedConditions.filter((condition) => PAB_SEGMENT_VALUES[condition]);
+
+  // Invalid/typo PAB tags (not matching any known segment) are treated as no PAB condition.
+  if (!parentConditions.length && !childConditions.length) return true;
+
+  // TEMP TEST ONLY - remove before merging. Hardcoded mock, ignoring real cookie data.
+  const pabWorkstreams = ['Value - Americas', 'Readiness - EMEA'];
+  if (!Array.isArray(pabWorkstreams)) return false;
+
+  const normalizedWorkstreams = pabWorkstreams.map((value) => normalizePabValue(value));
+
+  if (parentConditions.length) {
+    const workstreamRegions = normalizedWorkstreams.map((value) => getPabValueRegion(value));
+    return parentConditions.some((condition) => {
+      const region = condition.replace('partner-pab-', '');
+      return workstreamRegions.includes(region);
+    });
+  }
+
+  return childConditions.every((condition) => normalizedWorkstreams.includes(PAB_SEGMENT_VALUES[condition]));
+}
+
 export function isAccountLocked() {
   if (!partnerIsSignedIn()) return false;
   return partnerCookieContainsValue('specialstate', DX_SPECIAL_STATE.LOCKED)
