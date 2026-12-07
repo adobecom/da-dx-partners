@@ -409,7 +409,7 @@ test.describe('Search Page', () => {
 
       // @search-page-netstorage-asset-properties-validation
       test(`${features[18].name},${features[18].tags}`, async () => {
-        test.setTimeout(120000);
+        test.setTimeout(90000);
         const { data } = features[18];
         const page = getPage();
         const searchPageInstance = getSearchPage();
@@ -418,59 +418,42 @@ test.describe('Search Page', () => {
           .map((text) => text.trim().toLowerCase())
           .sort();
 
-        const expandAndValidateTags = async (title, tags) => {
-          const card = searchPageInstance.getCardByTitle(title);
-
-          await expect(async () => {
-            await expect(card).toBeVisible({ timeout: 5000 });
-            const isExpanded = /expanded/.test((await card.getAttribute('class')) ?? '');
-            if (!isExpanded) {
-              await card.click({ timeout: 5000 });
-            }
-            await expect(card).toHaveClass(/expanded/, { timeout: 3000 });
-          }).toPass({ timeout: 30000, intervals: [500, 1000, 2000] });
-
-          const expandedCard = searchPageInstance
-            .getExpandedCard()
-            .filter({ hasText: title })
-            .first();
-          await expect(expandedCard).toBeVisible({ timeout: 30000 });
-
-          await expect.poll(
-            () => sortedTexts(searchPageInstance.getCardTagByText(expandedCard, /.+/)),
-            { timeout: 30000, message: `Tags in "${title}" do not match the spec` },
-          ).toEqual(tags.map((tag) => tag.trim().toLowerCase()).sort());
-
-          return expandedCard;
-        };
-
         await test.step('Go to search page', async () => {
           await goTo(page, features[18].path);
           await searchPageInstance.waitForResultsToSettle();
         });
 
         await test.step('Search for netstorage asset', async () => {
-          await expect(searchPageInstance.searchField).toBeVisible();
           await searchPageInstance.searchField.fill(data.searchKeyword);
           await searchPageInstance.searchField.press('Enter');
           await searchPageInstance.waitForResultsToSettle();
-          await searchPageInstance.searchAllResults.waitFor({ state: 'visible', timeout: 30000 });
-
-          await expect.poll(async () => searchPageInstance.getNumberOfResults(), { timeout: 15000 }).toBe(data.expectedResultCount);
+          await expect.poll(
+            () => searchPageInstance.getNumberOfResults(),
+            { timeout: 15000 },
+          ).toBe(data.expectedResultCount);
+          await expect(searchPageInstance.cardTilte).toHaveText(data.cardTitle, { timeout: 30000 });
         });
 
         let expandedCard;
         await test.step('Expand netstorage asset and validate tags', async () => {
-          expandedCard = await expandAndValidateTags(data.cardTitle, data.cardTags);
+          await page.locator('.card-header').filter({ hasText: data.cardTitle }).first().click();
+
+          expandedCard = searchPageInstance
+            .getExpandedCard()
+            .filter({ hasText: data.cardTitle })
+            .first();
+          await expect(expandedCard).toBeVisible({ timeout: 30000 });
+
+          await expect.poll(
+            () => sortedTexts(searchPageInstance.getCardTagByText(expandedCard, /.+/)),
+            { timeout: 30000, message: `Tags in "${data.cardTitle}" do not match the spec` },
+          ).toEqual(data.cardTags.map((tag) => tag.trim().toLowerCase()).sort());
         });
 
         await test.step('Verify netstorage asset properties', async () => {
-          await expect(searchPageInstance.getCardDateLocator(expandedCard))
-            .toContainText(data.lastModifiedDate, { timeout: 15000 });
-          await expect(searchPageInstance.getCardSizeLocator(expandedCard))
-            .toContainText(data.cardSize, { timeout: 15000 });
-          await expect(expandedCard.getByText(data.description, { exact: true }))
-            .toBeVisible({ timeout: 30000 });
+          await expect(searchPageInstance.getCardDateLocator(expandedCard)).toContainText(data.lastModifiedDate);
+          await expect(searchPageInstance.getCardSizeLocator(expandedCard)).toContainText(data.cardSize);
+          await expect(expandedCard.getByText(data.description, { exact: true })).toBeVisible();
           await searchPageInstance.verifyCardVideoIcon(expandedCard);
           await searchPageInstance.verifyCardPreviewButtonLink(expandedCard, data.previewUrl);
         });
