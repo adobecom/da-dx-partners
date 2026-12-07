@@ -36,9 +36,9 @@ export default class JourneyCards extends LitElement {
     this.toDoCards = [];
     this.completedCards = [];
     this.analyticsCompletedCardCount = 0;
+    this.actionQueue = Promise.resolve();
     this.refreshPromise = null;
     this.refreshVersion = 0;
-    this.loading = true;
     this.loadError = false;
     this.tab = 0;
     this.cardStates = new Map();
@@ -78,27 +78,35 @@ export default class JourneyCards extends LitElement {
   async loadCardData({ refresh = false } = {}) {
     try {
       await this.updateComplete;
-      const [result] = await Promise.all([
-        refresh ? this.refreshState() : null,
-        import(`${miloLibs}/features/spectrum-web-components/dist/theme.js`),
-        import(`${miloLibs}/features/spectrum-web-components/dist/button.js`),
-        import(`${miloLibs}/features/spectrum-web-components/dist/button-group.js`),
-      ]);
+      if (refresh) await this.actionQueue;
+      const result = refresh ? await this.refreshState() : null;
       if (refresh && !result?.success) {
         throw result?.error || new Error(result?.errorText || 'Unable to refresh partner user state');
       }
-      const { todoCards, completedCards } = this.calculateCardData();
-      this.toDoCards = todoCards;
-      this.completedCards = completedCards;
-      this.analyticsCompletedCardCount = completedCards.length;
-      this.cardStates = new Map();
-      if (todoCards.length === 0) this.remove();
+      if (refresh && this.toDoCards.length) {
+        const completedCardIds = new Set(getCompletedJourneyCardIds());
+        this.syncCardStates();
+        this.cardStates = new Map([...this.cardStates].map(([cardId, state]) => [
+          cardId,
+          { ...state, action: completedCardIds.has(cardId) ? 'undo' : 'complete', disabled: false },
+        ]));
+        this.updateAnalyticsCompletedCardCount();
+      } else {
+        const { todoCards, completedCards } = this.calculateCardData();
+        this.toDoCards = todoCards;
+        this.completedCards = completedCards;
+        this.analyticsCompletedCardCount = completedCards.length;
+        this.cardStates = new Map();
+        if (todoCards.length === 0) this.remove();
+      }
+      this.loadError = false;
+      this.loading = false;
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Unable to load journey cards:', error);
       this.loadError = true;
-    } finally {
       this.loading = false;
+    } finally {
       this.refreshPromise = null;
     }
   }
@@ -108,9 +116,8 @@ export default class JourneyCards extends LitElement {
   }
 
   refreshCards() {
-    if (this.refreshPromise) return this.refreshPromise;
     this.loading = true;
-    this.loadError = false;
+    if (this.refreshPromise) return this.refreshPromise;
     this.refreshVersion += 1;
     this.refreshPromise = this.loadCardData({ refresh: true });
     return this.refreshPromise;
@@ -181,24 +188,33 @@ export default class JourneyCards extends LitElement {
 
     this.setCardState(card.id, { ...state, disabled: true });
 
-    try {
-      const success = await this.handleUserAction(Number(card.id), currentAction);
-      if (refreshVersion !== this.refreshVersion) return;
-      this.updateAnalyticsCompletedCardCount();
-      if (!success) {
+    this.actionQueue = this.actionQueue.then(async () => {
+      try {
+        const success = await this.handleUserAction(Number(card.id), currentAction);
+        if (refreshVersion !== this.refreshVersion) return;
+        this.updateAnalyticsCompletedCardCount();
+        if (!success) {
+          this.setCardState(card.id, { ...state, disabled: false });
+          this.loadError = true;
+          return;
+        }
+        const nextState = { ...state, action: nextAction, disabled: false };
+        this.setCardState(card.id, nextState);
+      } catch (error) {
+        if (refreshVersion !== this.refreshVersion) return;
+        // eslint-disable-next-line no-console
+        console.error('Unable to update journey card:', error);
         this.setCardState(card.id, { ...state, disabled: false });
         this.loadError = true;
-        return;
+      } finally {
+        await this.updateComplete;
       }
-      const nextState = { ...state, action: nextAction, disabled: false };
-      this.setCardState(card.id, nextState);
-    } catch (error) {
-      if (refreshVersion !== this.refreshVersion) return;
+    }).catch((error) => {
       // eslint-disable-next-line no-console
-      console.error('Unable to update journey card:', error);
-      this.setCardState(card.id, { ...state, disabled: false });
+      console.error('Unexpected action queue error:', error);
       this.loadError = true;
-    }
+    });
+    await this.actionQueue;
   }
 
   renderCard(card, index, tab) {
@@ -288,21 +304,6 @@ export default class JourneyCards extends LitElement {
   }
 
   render() {
-    if (this.loading) {
-      return html`
-        <div class="journey-board-status loading" role="status" aria-live="polite" aria-busy="true"  daa-lh="Journey board | loading">
-          <div class="journey-loader" aria-hidden="true">
-            <span class="journey-loader-step"></span>
-            <span class="journey-loader-step"></span>
-            <span class="journey-loader-step"></span>
-          </div>
-          <p class="journey-loading-text">${this.blockData.localizedText[
-    this.toDoCards.length || this.completedCards.length
-      ? '{{refreshing-cards}}' : '{{loading-cards}}'
-  ]}</p>
-        </div>
-      `;
-    }
     if (this.loadError) {
       return html`
         <div class="journey-board-status" daa-lh="Journey board | load error">
@@ -310,10 +311,9 @@ export default class JourneyCards extends LitElement {
             <h3 class="heading-l">${this.blockData.localizedText['{{cards-load-error-title}}']}</h3>
             <p class="body-s">${this.blockData.localizedText['{{cards-load-error}}']}</p>
           </div>
-          <button class="con-button outline fill journey-board-refresh" type="button" @click="${this.refreshCards}" daa-ll="Journey board | refresh cards">
+          <button class="con-button outline fill journey-board-refresh" type="button" @click="${this.refreshCards}" daa-ll="Journey board | refresh cards" ?disabled="${this.loading}" aria-disabled="${this.loading}">
             <span class="btn-content">
               ${this.blockData.localizedText['{{refresh-cards}}']}
-              <img class="journey-card-btn-icon open-task-icon" src="/eds/img/icons/open-task-arrow.svg" alt="" aria-hidden="true" width="14" height="14" />
             </span>
           </button>
         </div>

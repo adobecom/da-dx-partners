@@ -1,5 +1,6 @@
 import { getJourneyPathForSegment, JOURNEY_PATHS } from './utils.js';
 import {
+  getLibs,
   getPartnerCookieValue,
   partnerCookieContainsValue,
 } from '../../scripts/utils.js';
@@ -44,6 +45,12 @@ export default async function init(el, deps = {}) {
   // we do not use localizationPromises since we dont have placeholder values and it would fall back to lower cased key
   // so keep it as is for now and if localization needed include it in block deps promises
   populateLocalizedTextFromListItems(el, localizedText);
+  const miloLibs = getLibs();
+  await Promise.all([
+    import(`${miloLibs}/features/spectrum-web-components/dist/theme.js`),
+    import(`${miloLibs}/features/spectrum-web-components/dist/button.js`),
+    import(`${miloLibs}/features/spectrum-web-components/dist/button-group.js`),
+  ]);
   const blockData = { localizedText };
   const app = document.createElement('journey-cards');
   app.className = 'journey-board-block';
