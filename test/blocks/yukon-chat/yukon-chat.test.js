@@ -498,6 +498,7 @@ describe('yukon-chat block', () => {
       expect(sendButton.hasAttribute('disabled')).to.be.false;
       expect(textarea.hasAttribute('disabled')).to.be.false;
     });
+
     it('should handle HTML error responses and show error message', async () => {
       const encoder = new TextEncoder();
       const htmlChunk = encoder.encode('<!DOCTYPE html><html><head><title>Error</title></head><body>Server Error</body></html>\n');
@@ -564,6 +565,7 @@ describe('yukon-chat block', () => {
       expect(sendButton.hasAttribute('disabled')).to.be.false;
       expect(textarea.hasAttribute('disabled')).to.be.false;
     });
+
     it('should render multiple links with target="_blank" in AI responses', async () => {
       const encoder = new TextEncoder();
       const responseWithLinks = 'Visit [Adobe](https://adobe.com) and [Partners Portal](https://partners.adobe.com).';
@@ -640,7 +642,7 @@ describe('yukon-chat block', () => {
 
       const yukonMessage = document.querySelector('#yukon-chat-modal .yukon-message .message-text');
       expect(yukonMessage).to.exist;
-      expect(yukonMessage.textContent).to.include('TD Synnex is a distributor  in France  and Japan .');
+      expect(yukonMessage.textContent).to.include('TD Synnex is a distributor [1] in France [2] and Japan [3].');
       expect(yukonMessage.textContent).to.not.include('[1][1]');
       expect(yukonMessage.textContent).to.not.include('[3][3]');
     });
