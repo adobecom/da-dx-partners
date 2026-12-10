@@ -786,8 +786,8 @@ describe('yukon-chat block', () => {
 
       // Check citation numbers
       const citeRefs = accordion.querySelectorAll('.yc-source-citation-refs');
-      expect(citeRefs[0].textContent.trim()).to.equal('[1]');
-      expect(citeRefs[1].textContent.trim()).to.equal('[2]');
+      expect(citeRefs[0].textContent.trim()).to.equal('1');
+      expect(citeRefs[1].textContent.trim()).to.equal('2');
     });
 
     it('should toggle sources accordion and keep page source when id/url are edge values', async () => {
@@ -1007,9 +1007,9 @@ describe('yukon-chat block', () => {
       expect(items[2].textContent).to.include('Partner-Portal-FAQ-Short.pdf');
       const citeRefs = accordion.querySelectorAll('.yc-source-citation-refs');
       expect(citeRefs.length).to.equal(3);
-      expect(citeRefs[0].textContent.trim()).to.equal('[1, 2]');
-      expect(citeRefs[1].textContent.trim()).to.equal('[3, 4]');
-      expect(citeRefs[2].textContent.trim()).to.equal('[5]');
+      expect(citeRefs[0].textContent.trim()).to.equal('1, 2');
+      expect(citeRefs[1].textContent.trim()).to.equal('3, 4');
+      expect(citeRefs[2].textContent.trim()).to.equal('5');
     });
   });
 });
