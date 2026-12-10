@@ -498,6 +498,7 @@ describe('yukon-chat block', () => {
       expect(sendButton.hasAttribute('disabled')).to.be.false;
       expect(textarea.hasAttribute('disabled')).to.be.false;
     });
+
     it('should handle HTML error responses and show error message', async () => {
       const encoder = new TextEncoder();
       const htmlChunk = encoder.encode('<!DOCTYPE html><html><head><title>Error</title></head><body>Server Error</body></html>\n');
@@ -564,6 +565,7 @@ describe('yukon-chat block', () => {
       expect(sendButton.hasAttribute('disabled')).to.be.false;
       expect(textarea.hasAttribute('disabled')).to.be.false;
     });
+
     it('should render multiple links with target="_blank" in AI responses', async () => {
       const encoder = new TextEncoder();
       const responseWithLinks = 'Visit [Adobe](https://adobe.com) and [Partners Portal](https://partners.adobe.com).';
@@ -640,7 +642,7 @@ describe('yukon-chat block', () => {
 
       const yukonMessage = document.querySelector('#yukon-chat-modal .yukon-message .message-text');
       expect(yukonMessage).to.exist;
-      expect(yukonMessage.textContent).to.include('TD Synnex is a distributor  in France  and Japan .');
+      expect(yukonMessage.textContent).to.include('TD Synnex is a distributor [1] in France [2] and Japan [3].');
       expect(yukonMessage.textContent).to.not.include('[1][1]');
       expect(yukonMessage.textContent).to.not.include('[3][3]');
     });
@@ -784,8 +786,8 @@ describe('yukon-chat block', () => {
 
       // Check citation numbers
       const citeRefs = accordion.querySelectorAll('.yc-source-citation-refs');
-      expect(citeRefs[0].textContent.trim()).to.equal('1');
-      expect(citeRefs[1].textContent.trim()).to.equal('2');
+      expect(citeRefs[0].textContent.trim()).to.equal('[1]');
+      expect(citeRefs[1].textContent.trim()).to.equal('[2]');
     });
 
     it('should toggle sources accordion and keep page source when id/url are edge values', async () => {
@@ -1005,9 +1007,9 @@ describe('yukon-chat block', () => {
       expect(items[2].textContent).to.include('Partner-Portal-FAQ-Short.pdf');
       const citeRefs = accordion.querySelectorAll('.yc-source-citation-refs');
       expect(citeRefs.length).to.equal(3);
-      expect(citeRefs[0].textContent.trim()).to.equal('1, 2');
-      expect(citeRefs[1].textContent.trim()).to.equal('3, 4');
-      expect(citeRefs[2].textContent.trim()).to.equal('5');
+      expect(citeRefs[0].textContent.trim()).to.equal('[1, 2]');
+      expect(citeRefs[1].textContent.trim()).to.equal('[3, 4]');
+      expect(citeRefs[2].textContent.trim()).to.equal('[5]');
     });
   });
 });

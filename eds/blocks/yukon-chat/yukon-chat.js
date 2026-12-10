@@ -224,7 +224,7 @@ function createSourcesAccordion(sourceObj, localizedText) {
     const citeLabel = citationKeys.join(', ');
     const prefix = document.createElement('span');
     prefix.className = 'yc-source-citation-refs';
-    prefix.textContent = `${citeLabel} `;
+    prefix.textContent = `[${citeLabel}] `;
 
     const a = document.createElement('a');
     a.href = item.document_url;
