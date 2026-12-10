@@ -31,11 +31,11 @@ export default class SearchPage {
     this.assetType = page.locator('p').filter({ hasText: 'Type:' });
     this.assetTags = page.locator('p').filter({ hasText: 'Tags:' });
     this.assetSize = page.locator('p').filter({ hasText: 'Size:' });
-    this.viewAssetButton = page.getByRole('button', { name: 'View' });
-    this.downloadAssetButton = page.getByRole('button', { name: 'Download PDF' });
-    this.downloadImageButton = page.getByRole('button', { name: 'Download Image' });
-    this.downloadPPTButton = page.getByRole('button', { name: 'Download PPT' });
-    this.downloadZIPButton = page.getByRole('button', { name: 'Download ZIP' });
+    this.viewAssetButton = page.locator('.asset-preview-block-actions').getByRole('link', { name: 'View' });
+    this.downloadAssetButton = page.getByRole('link', { name: 'Download PDF' });
+    this.downloadImageButton = page.getByRole('link', { name: 'Download Image' });
+    this.downloadPPTButton = page.getByRole('link', { name: 'Download PPT' });
+    this.downloadZIPButton = page.getByRole('link', { name: 'Download ZIP' });
     this.searchAllAssetsButton = page.getByRole('link', { name: 'Search All Assets' });
     this.training = page.locator("//p[@id='titletext' and contains(text(),'Adobe Digital Experience Partner Training')]");
     this.loader = page.locator('.progress-circle-wrapper');
@@ -51,7 +51,7 @@ export default class SearchPage {
     this.errorHeading = page.locator('.heading-xxl');
     this.hubLogo = page.locator('a.feds-brand').filter({ has: page.locator('img[src*="px-hub-logo"]') });
     this.watchVideoButton = page.getByRole('button', { name: 'Watch Video' });
-    this.videoPlayer = page.locator('asset-preview.asset-preview-block');
+    this.videoPlayer = page.locator('asset-preview.asset-preview-block video');
     this.firstCard = page.locator('.card-header .card-title').first();
     this.secondCard = page.locator('search-card:nth-child(2) > .search-card > .card-header');
     this.thirdCard = page.locator('search-card:nth-child(3) > .search-card > .card-header');
@@ -375,5 +375,26 @@ export default class SearchPage {
     } finally {
       await previewPage.close();
     }
+  }
+
+  async isVideoPlaying() {
+    if (await this.videoPlayer.count() === 0) return false;
+    return this.videoPlayer.first().evaluate(
+      (video) => !video.paused && !video.ended && video.readyState > 2 && video.currentTime > 0,
+    );
+  }
+
+  async verifyVideoPlaying(timeout = 30000) {
+    await expect.poll(() => this.isVideoPlaying(), {
+      timeout,
+      message: 'Video is not playing',
+    }).toBe(true);
+  }
+
+  async verifyVideoNotPlaying(timeout = 10000) {
+    await expect.poll(() => this.isVideoPlaying(), {
+      timeout,
+      message: 'Video should not be playing',
+    }).toBe(false);
   }
 }
