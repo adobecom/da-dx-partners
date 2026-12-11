@@ -722,4 +722,18 @@ test.describe('Validate Partner Directory pages', () => {
       await expect(smokeTest.pxTeamButton).not.toBeVisible();
     });
   });
+  test(`${features[28].name}, ${features[28].tags}`, async ({ page, baseURL }) => {
+    const { data, path } = features[28];
+
+    await test.step('Go to Document Cloud technology program page', async () => {
+      await page.goto(`${baseURL}${path}`);
+      await page.waitForLoadState('domcontentloaded');
+    });
+
+    await test.step('Verify redirection to DC info page', async () => {
+      const escaped = data.expectedURL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      await expect(page).toHaveURL(new RegExp(escaped), { timeout: 30000 });
+      expect(page.url()).not.toContain(path);
+    });
+  });
 });

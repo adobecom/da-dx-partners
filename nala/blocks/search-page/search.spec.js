@@ -568,5 +568,15 @@ export default {
         ],
       },
     },
+    {
+      tcid: '38',
+      name: '@user-without-access-pdf-and-video-player',
+      path: '/digitalexperience/preview/netstorage-assets/restricted/pl/Platinum-webinar-video.mp4.html',
+      tags: '@da-dx-search-page @regression @circleCi',
+      data: {
+        partnerLevel: 'dxp-gold:',
+        imageThumbnail: '/digitalexperience-assets/preview/netstorage-assets/restricted/pl/Platinum-webinar-video.mp4/_jcr_content/thumbnail.png',
+      },
+    },
   ],
 };
