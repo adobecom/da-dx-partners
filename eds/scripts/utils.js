@@ -476,8 +476,7 @@ export function matchesPabConditions(conditions) {
   // Invalid/typo PAB tags (not matching any known segment) are treated as no PAB condition.
   if (!parentConditions.length && !childConditions.length) return true;
 
-  // TEMP TEST ONLY - remove before merging. Hardcoded mock, ignoring real cookie data.
-  const pabWorkstreams = ['Value - Americas', 'Readiness - EMEA'];
+  const pabWorkstreams = getPartnerCookieValue('pabworkstreams');
   if (!Array.isArray(pabWorkstreams)) return false;
 
   const normalizedWorkstreams = pabWorkstreams.map((value) => normalizePabValue(value));
