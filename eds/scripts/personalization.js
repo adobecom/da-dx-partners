@@ -158,8 +158,10 @@ function getBaseConditionName(condition) {
 }
 
 function shouldHide(conditions, conditionsConfig = PERSONALIZATION_CONDITIONS) {
-  const partnerLevelConditions = conditions.filter((condition) => condition.startsWith(LEVEL_CONDITION));
-  const pabConditions = conditions.filter((condition) => condition.toLowerCase().startsWith(PAB_CONDITION_PREFIX));
+  const partnerLevelConditions = conditions
+    .filter((condition) => condition.startsWith(LEVEL_CONDITION));
+  const pabConditions = conditions
+    .filter((condition) => condition.toLowerCase().startsWith(PAB_CONDITION_PREFIX));
 
   const otherConditions = conditions.filter((condition) => {
     if (condition.startsWith(LEVEL_CONDITION)) return false;

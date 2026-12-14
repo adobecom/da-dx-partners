@@ -470,7 +470,8 @@ function getPabValueRegion(value) {
 
 export function matchesPabConditions(conditions) {
   const normalizedConditions = conditions.map((condition) => normalizePabValue(condition));
-  const parentConditions = normalizedConditions.filter((condition) => PAB_REGION_SEGMENTS.includes(condition));
+  const parentConditions = normalizedConditions
+    .filter((condition) => PAB_REGION_SEGMENTS.includes(condition));
   const childConditions = normalizedConditions.filter((condition) => PAB_SEGMENT_VALUES[condition]);
 
   // Invalid/typo PAB tags (not matching any known segment) are treated as no PAB condition.
@@ -489,7 +490,8 @@ export function matchesPabConditions(conditions) {
     });
   }
 
-  return childConditions.every((condition) => normalizedWorkstreams.includes(PAB_SEGMENT_VALUES[condition]));
+  return childConditions
+    .every((condition) => normalizedWorkstreams.includes(PAB_SEGMENT_VALUES[condition]));
 }
 
 export function isAccountLocked() {
