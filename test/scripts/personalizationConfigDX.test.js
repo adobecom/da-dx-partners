@@ -45,17 +45,17 @@ describe('personalizationConfigDX', () => {
   });
 
   it('supports parent PAB region OR and child AND matching', () => {
-    document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { pabWorkstreams: ['Value - Americas'] } }))}; Path=/`;
+    document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { partnerAdvisoryBoardWorkstream: ['Value - Americas'] } }))}; Path=/`;
     expect(matchesPabConditions(['partner-pab-americas', 'partner-pab-emea'])).to.equal(true);
 
-    document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { pabWorkstreams: ['Partners by Design - EMEA', 'Readiness - EMEA'] } }))}; Path=/`;
+    document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { partnerAdvisoryBoardWorkstream: ['Partners by Design - EMEA', 'Readiness - EMEA'] } }))}; Path=/`;
     expect(matchesPabConditions([
       'partner-pab-partners-by-design-emea',
       'partner-pab-readiness-emea',
       'partner-pab-readiness-japac',
     ])).to.equal(false);
 
-    document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { pabWorkstreams: ['Partners by Design - EMEA', 'Readiness - EMEA', 'Readiness - JAPAC'] } }))}; Path=/`;
+    document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { partnerAdvisoryBoardWorkstream: ['Partners by Design - EMEA', 'Readiness - EMEA', 'Readiness - JAPAC'] } }))}; Path=/`;
     expect(matchesPabConditions([
       'partner-pab-partners-by-design-emea',
       'partner-pab-readiness-emea',
@@ -66,11 +66,11 @@ describe('personalizationConfigDX', () => {
   });
 
   it('matches one PAB workstream and all matching PAB workstreams', () => {
-    document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { pabWorkstreams: ['Value - Americas'] } }))}; Path=/`;
+    document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { partnerAdvisoryBoardWorkstream: ['Value - Americas'] } }))}; Path=/`;
     expect(matchesPabConditions(['partner-pab-value-americas'])).to.equal(true);
     expect(matchesPabConditions(['partner-pab-readiness-americas'])).to.equal(false);
 
-    document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { pabWorkstreams: ['Value - Americas', 'Partners by Design - Americas', 'Readiness - Americas'] } }))}; Path=/`;
+    document.cookie = `partner_data=${encodeURIComponent(JSON.stringify({ DXP: { partnerAdvisoryBoardWorkstream: ['Value - Americas', 'Partners by Design - Americas', 'Readiness - Americas'] } }))}; Path=/`;
     expect(matchesPabConditions(['partner-pab-value-americas'])).to.equal(true);
     expect(matchesPabConditions(['partner-pab-partners-by-design-americas'])).to.equal(true);
     expect(matchesPabConditions(['partner-pab-readiness-americas'])).to.equal(true);
