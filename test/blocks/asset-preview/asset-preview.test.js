@@ -764,6 +764,17 @@ describe('AssetPreview - utility methods', () => {
     expect(el.isRestrictedAssetForUser()).to.be.false;
   });
 
+  it('isRestrictedAssetForUser restricts netstorage assets in restricted folder via akamaiPath for anonymous users', () => {
+    const el = makeInstance();
+    el.assetPartnerLevel = [];
+    el.aemPath = '';
+    el.akamaiPath = '/gravity-stage2/restricted/au/automation-regression-chapters-test.mp4';
+    expect(el.isRestrictedAssetForUser()).to.be.true;
+
+    el.akamaiPath = '/gravity-stage2/public/au/video.mp4';
+    expect(el.isRestrictedAssetForUser()).to.be.false;
+  });
+
   it('isRestrictedAssetForUser allows restricted-folder assets without partner levels for signed-in users', () => {
     const el = makeInstance();
     el.assetPartnerLevel = [];
