@@ -131,6 +131,30 @@ describe('personalization browser coverage', () => {
     }
   });
 
+  it('uses OR for PAB region segments and AND for child segments', () => {
+    const originalPabMatcher = PERSONALIZATION_CONDITIONS['partner-pab'];
+    const regionBlock = document.createElement('div');
+    regionBlock.className = 'partner-personalization partner-pab-americas partner-pab-emea';
+    const childBlock = document.createElement('div');
+    childBlock.className = 'partner-personalization partner-pab-partners-by-design-emea partner-pab-readiness-emea partner-pab-readiness-japac';
+
+    try {
+      PERSONALIZATION_CONDITIONS['partner-pab'] = (conditions) => conditions.includes('partner-pab-americas');
+      expect(shouldHideLinkGroup(regionBlock)).to.equal(false);
+
+      PERSONALIZATION_CONDITIONS['partner-pab'] = () => false;
+      expect(shouldHideLinkGroup(regionBlock)).to.equal(true);
+
+      PERSONALIZATION_CONDITIONS['partner-pab'] = () => true;
+      expect(shouldHideLinkGroup(childBlock)).to.equal(false);
+
+      PERSONALIZATION_CONDITIONS['partner-pab'] = () => false;
+      expect(shouldHideLinkGroup(childBlock)).to.equal(true);
+    } finally {
+      PERSONALIZATION_CONDITIONS['partner-pab'] = originalPabMatcher;
+    }
+  });
+
   it('replaces a profile image after the profile image is available', async () => {
     window.adobeIMS = { isSignedInUser: () => true };
     const avatar = document.createElement('img');
