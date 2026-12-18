@@ -456,6 +456,7 @@ export const PAB_SEGMENT_VALUES = {
   'partner-pab-scale-japac': 'scale - japac',
 };
 
+const PAB_COOKIE_KEY = 'partneradvisoryboardworkstream';
 export const PAB_SEGMENTS = Object.keys(PAB_SEGMENT_VALUES);
 export const PAB_REGION_SEGMENTS = ['partner-pab-americas', 'partner-pab-emea', 'partner-pab-japac'];
 
@@ -477,7 +478,7 @@ export function matchesPabConditions(conditions) {
   // Invalid/typo PAB tags (not matching any known segment) are treated as no PAB condition.
   if (!parentConditions.length && !childConditions.length) return true;
 
-  const pabWorkstreams = getPartnerCookieValue('pabworkstreams');
+  const pabWorkstreams = getPartnerCookieValue(PAB_COOKIE_KEY);
   if (!Array.isArray(pabWorkstreams)) return false;
 
   const normalizedWorkstreams = pabWorkstreams.map((value) => normalizePabValue(value));
