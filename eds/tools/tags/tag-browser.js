@@ -122,7 +122,7 @@ class DaTagBrowser extends LitElement {
             class="tag-title ${active ? 'active' : ''}" 
             @click=${() => this.handleTagClick(tag, idx)}
             aria-pressed="${active}">
-            ${tag.title}
+            ${tag.title.split('/').pop()}
           </button>
           <button 
             class="tag-insert"
