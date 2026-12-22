@@ -1114,6 +1114,10 @@
       "speakers-corner": {
         "jcr:primaryType": "cq:Tag",
         "jcr:title": "Speaker's Corner"
+      },
+      "session-flash": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Session Flash"
       }
     },
     "max": {
@@ -3094,6 +3098,14 @@
       "marketing-leader": {
         "jcr:primaryType": "cq:Tag",
         "jcr:title": "Marketing Leader"
+      },
+      "creative": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Creative"
+      },
+      "marketing": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Marketing"
       }
     },
     "products": {
@@ -4642,6 +4654,34 @@
       "solution-ready-enablement": {
         "jcr:primaryType": "cq:Tag",
         "jcr:title": "Solution Ready Enablement"
+      },
+      "innovation": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Innovation Session"
+      },
+      "certification-exam-preparation": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Certification Exam Prep Event"
+      },
+      "product-roadmap": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Product Roadmap Series"
+      },
+      "partner-success": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Partner Success/Program"
+      },
+      "industry": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Industry Session"
+      },
+      "technology-partner-session": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Technology Partner Session"
+      },
+      "summit": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Adobe Summit"
       }
     },
     "conference": {
@@ -5654,11 +5694,11 @@
     },
     "framemaker": {
       "jcr:primaryType": "cq:Tag",
-      "jcr:title": "Framemaker"
+      "jcr:title": "FrameMaker"
     },
     "incopy": {
       "jcr:primaryType": "cq:Tag",
-      "jcr:title": "Incopy"
+      "jcr:title": "InCopy"
     },
     "podcast": {
       "jcr:primaryType": "cq:Tag",
@@ -5714,7 +5754,7 @@
     },
     "cold-fusion": {
       "jcr:primaryType": "cq:Tag",
-      "jcr:title": "Cold Fusion"
+      "jcr:title": "ColdFusion"
     },
     "creative-cloud-desktop": {
       "jcr:primaryType": "cq:Tag",
@@ -5731,6 +5771,42 @@
     "creative-cloud-video-player": {
       "jcr:primaryType": "cq:Tag",
       "jcr:title": "Creative Cloud Video Player"
+    },
+    "robohelp": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "RoboHelp"
+    },
+    "marketo-optimizer": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Marketo Optimizer"
+    },
+    "marketo-qualifier": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Marketo Qualifier"
+    },
+    "dng-sdk": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Adobe DNG SDK"
+    },
+    "content-credentials-sdk": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Content Credentials SDK"
+    },
+    "formatplugins": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Adobe Format Plugins"
+    },
+    "adobe-admin-console": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Adobe Admin Console"
+    },
+    "analyzer-in-acrobat": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Analyzer in Acrobat"
+    },
+    "knowledge-base-in-acrobat": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Knowledge Base in Acrobat"
     }
   },
   "product-categories": {
@@ -5926,7 +6002,7 @@
     },
     "premiere-pro": {
       "jcr:primaryType": "cq:Tag",
-      "jcr:title": "Premiere Pro"
+      "jcr:title": "Premiere"
     },
     "reader": {
       "jcr:primaryType": "cq:Tag",
@@ -6170,7 +6246,7 @@
     },
     "adobe-media-encoder": {
       "jcr:primaryType": "cq:Tag",
-      "jcr:title": "Adobe Media Encoder"
+      "jcr:title": "Media Encoder"
     },
     "adobe-dng-sdk": {
       "jcr:primaryType": "cq:Tag",
@@ -6183,6 +6259,18 @@
     "content-credentials-sdk": {
       "jcr:primaryType": "cq:Tag",
       "jcr:title": "Content Credentials SDK"
+    },
+    "aem-forms": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "AEM Forms"
+    },
+    "aem-screens": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "AEM Screens"
+    },
+    "adobe-security-advisory": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Adobe Security Advisory"
     }
   },
   "audience": {
@@ -7073,7 +7161,7 @@
     },
     "adobe-news": {
       "jcr:primaryType": "cq:Tag",
-      "jcr:title": "Adobe-News"
+      "jcr:title": "Adobe News"
     },
     "adobe-summit": {
       "jcr:primaryType": "cq:Tag",
@@ -7186,6 +7274,26 @@
     "customer-zero": {
       "jcr:primaryType": "cq:Tag",
       "jcr:title": "Customer Zero"
+    },
+    "firefly-assistant": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Firefly Assistant"
+    },
+    "ai-agent": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "AI Agent"
+    },
+    "digital-document": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Digital Document"
+    },
+    "study-and-trends": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Study and Trends"
+    },
+    "adobe-espana": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Adobe Espana"
     }
   },
   "technical-level": {
@@ -7724,6 +7832,26 @@
         "korea": {
           "jcr:primaryType": "cq:Tag",
           "jcr:title": "Korea"
+        },
+        "brazil": {
+          "jcr:primaryType": "cq:Tag",
+          "jcr:title": "Brazil"
+        },
+        "india": {
+          "jcr:primaryType": "cq:Tag",
+          "jcr:title": "India"
+        },
+        "turkey": {
+          "jcr:primaryType": "cq:Tag",
+          "jcr:title": "Turkey"
+        },
+        "mexico": {
+          "jcr:primaryType": "cq:Tag",
+          "jcr:title": "Mexico"
+        },
+        "canada": {
+          "jcr:primaryType": "cq:Tag",
+          "jcr:title": "Canada"
         }
       }
     },
@@ -10196,7 +10324,7 @@
       },
       "experience-cloud": {
         "jcr:primaryType": "cq:Tag",
-        "jcr:title": "Experience Cloud"
+        "jcr:title": "CX Enterprise"
       },
       "other-products": {
         "jcr:primaryType": "cq:Tag",
@@ -10252,7 +10380,7 @@
       },
       "adobe-advertising-cloud": {
         "jcr:primaryType": "cq:Tag",
-        "jcr:title": "Adobe Advertising Cloud"
+        "jcr:title": "Adobe Advertising"
       },
       "adobe-analytics": {
         "jcr:primaryType": "cq:Tag",
@@ -10370,21 +10498,37 @@
         "jcr:primaryType": "cq:Tag",
         "jcr:title": "Adobe Content Analytics"
       },
-      "llm-optimizer": {
-        "jcr:primaryType": "cq:Tag",
-        "jcr:title": "LLM Optimizer"
-      },
       "brand-concierge": {
         "jcr:primaryType": "cq:Tag",
-        "jcr:title": "Brand Concierge"
+        "jcr:title": "Adobe Brand Concierge"
       },
       "acrobat-studio": {
         "jcr:primaryType": "cq:Tag",
-        "jcr:title": "Acrobat Studio"
+        "jcr:title": "Adobe Acrobat Studio"
       },
       "adobe-brand-intelligence": {
         "jcr:primaryType": "cq:Tag",
         "jcr:title": "Adobe Brand Intelligence"
+      },
+      "brand-visibility": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Adobe Brand Visibility"
+      },
+      "knowledge-base-in-acrobat": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Knowledge Base in Acrobat"
+      },
+      "analyzer-in-acrobat": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Analyzer in Acrobat"
+      },
+      "adobe-commerce-as-a-cloud-service": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Adobe Commerce as a Cloud Service"
+      },
+      "adobe-cx-enterprise-coworker": {
+        "jcr:primaryType": "cq:Tag",
+        "jcr:title": "Adobe CX Enterprise Coworker"
       }
     },
     "milo-card": {
@@ -10973,7 +11117,7 @@
     },
     "aditi-dash-": {
       "jcr:primaryType": "cq:Tag",
-      "jcr:title": "Aditi Dash "
+      "jcr:title": "Aditi Dash"
     },
     "horia-galatanu": {
       "jcr:primaryType": "cq:Tag",
@@ -11055,10 +11199,6 @@
       "jcr:primaryType": "cq:Tag",
       "jcr:title": "Brian Glover"
     },
-    "toni-van-winkle": {
-      "jcr:primaryType": "cq:Tag",
-      "jcr:title": "Toni Van Winkle"
-    },
     "claudia-de-lavelle": {
       "jcr:primaryType": "cq:Tag",
       "jcr:title": "Claudia de Lavelle"
@@ -11094,6 +11234,250 @@
     "stacy-martinet": {
       "jcr:primaryType": "cq:Tag",
       "jcr:title": "Stacy Martinet"
+    },
+    "greg-paul": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Greg Paul"
+    },
+    "surya-lamech": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Surya Lamech"
+    },
+    "lara-balazs": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Lara Balazs"
+    },
+    "toni-vanwinkle": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Toni Vanwinkle"
+    },
+    "jaiden-price": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Jaiden Price"
+    },
+    "akash-mihara": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Akash Mihara"
+    },
+    "kent-keirsey": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Kent Keirsey"
+    },
+    "bryan-pino": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Bryan Pino"
+    },
+    "tannistho-ghosh": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Tannistho Ghosh"
+    },
+    "ashish-cherian": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Ashish Cherian"
+    },
+    "kenji-imaki": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Kenji Imaki"
+    },
+    "nathan-hancock": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Nathan Hancock"
+    },
+    "candy-jett": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Candy Jett"
+    },
+    "andy-parsons": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Andy Parsons"
+    },
+    "marion-guenther": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Marion Guenther"
+    },
+    "jeff-kobayashi": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Jeff Kobayashi"
+    },
+    "harmandeep-bola": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Harmandeep Bola"
+    },
+    "luke-vanderberg": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Luke Vanderberg"
+    },
+    "jeremy-willmott": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Jeremy Willmott"
+    },
+    "nora-yau": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Nora Yau"
+    },
+    "sandor-jones": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Sandor Jones"
+    },
+    "josh-smiley": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Josh Smiley"
+    },
+    "duncan-egan": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Duncan Egan"
+    },
+    "jen-zick": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Jen Zick"
+    },
+    "tory-brunker": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Tory Brunker"
+    },
+    "max-iguer": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Max Iguer"
+    },
+    "hayley-nelson": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Hayley Nelson"
+    },
+    "danielle-doolin": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Danielle Doolin"
+    },
+    "mariko-matsui": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Mariko Matsui"
+    },
+    "etienne-bosch": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Etienne Bosch"
+    },
+    "tammy-pienknagura": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Tammy Pienknagura"
+    },
+    "heather-whitlock": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Heather Whitlock"
+    },
+    "julian-kramer": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Julian Kramer"
+    },
+    "daniel-sheinberg": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Daniel Sheinberg"
+    },
+    "matthew-gyves": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Matthew Gyves"
+    },
+    "matthew-loewengart": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Matthew Loewengart"
+    },
+    "rashi-kacker": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Rashi Kacker"
+    },
+    "tyson-wai": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Tyson Wai"
+    },
+    "marta-frattini": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Marta Frattini"
+    },
+    "jonathan-burdette": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Jonathan Burdette"
+    },
+    "max-dorner": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Max Dorner"
+    },
+    "garrett-ruiz": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Garrett Ruiz"
+    },
+    "olli-coupe": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Olli Coupe"
+    },
+    "gaurav-mallick": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Gaurav Mallick"
+    },
+    "ashley-cheretes": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Ashley Cheretes"
+    },
+    "luc-dammann": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Luc Dammann"
+    },
+    "simon-morris": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Simon Morris"
+    },
+    "dan-fletcher": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Dan Fletcher"
+    },
+    "sabina-strasser": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Sabina Strasser"
+    },
+    "resh-sidhu": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Resh Sidhu"
+    },
+    "ron-nagy": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Ron Nagy"
+    },
+    "ian-dejong": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Ian Dejong"
+    },
+    "sandeep-singh": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Sandeep Singh"
+    },
+    "lucy-waugh": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Lucy Waugh"
+    },
+    "zack-ackerman": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Zack Ackerman"
+    },
+    "ash-king": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Ash King"
+    },
+    "swapnil-shrivastava": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Swapnil Shrivastava"
+    },
+    "steven-chen": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Steven Chen"
+    },
+    "elham-chandler": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Elham Chandler"
+    },
+    "steve-wirig": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Steve Wirig"
+    },
+    "abigail-winchell": {
+      "jcr:primaryType": "cq:Tag",
+      "jcr:title": "Abigail Winchell"
     }
   },
   "services": {
@@ -11105,7 +11489,7 @@
     },
     "adobe-exchange": {
       "jcr:primaryType": "cq:Tag",
-      "jcr:title": "Adobe Exchange"
+      "jcr:title": "Adobe Exchange Marketplace"
     },
     "adobe-status": {
       "jcr:primaryType": "cq:Tag",

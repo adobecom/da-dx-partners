@@ -937,5 +937,23 @@ test.describe('Search Page', () => {
         Promise.resolve(),
       );
     });
+
+    test(`${features[37].name},${features[37].tags}`, async ({ page }) => {
+      const { data, path } = features[37];
+      await test.step('Go to asset preview page and sign in', async () => {
+        await goTo(page, path);
+        await page.waitForLoadState('domcontentloaded');
+        await signInAs(page, signInPage, data.partnerLevel);
+      });
+
+      await test.step('Verify video player and pdf are not present ', async () => {
+        await expect(searchPage.videoPlayer).not.toBeVisible();
+        const thumbnail = page.locator('.asset-preview-block-details-right img');
+        await expect(thumbnail).toHaveAttribute(
+          'src',
+          new RegExp(data.imageThumbnail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+        );
+      });
+    });
   });
 });

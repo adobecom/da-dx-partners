@@ -293,5 +293,12 @@ export default {
       tags: '@da-dx-smoke-test',
       data: { partnerLevel: 'dxp-platinum:' },
     },
+    {
+      tcid: '29',
+      name: '@dc-info-redirection',
+      path: '/technologyprogram/documentcloud.html',
+      tags: '@dme-smoke-test',
+      data: { expectedURL: '/dc-info' },
+    },
   ],
 };
