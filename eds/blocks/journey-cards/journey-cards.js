@@ -30,7 +30,7 @@ export default async function init(el, deps = {}) {
     '{{completed}}': 'Completed',
     '{{suggested-next}}': 'Suggested next',
     '{{open}}': 'Open',
-    '{{mark-complete}}': 'Mark complete',
+    '{{mark-as-seen}}': 'Mark as seen',
     '{{mark-seen}}': 'Seen',
     '{{undo}}': 'Undo',
     '{{revisit-task}}': 'Revisit task',
