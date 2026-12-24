@@ -20,6 +20,8 @@ export default class GnavPersonalisationPage {
     this.nonSignedPartnerBanner = page.locator('.notification.ribbon.center.partner-not-signed-in');
     this.signedPartnerBanner = page.locator('.notification.ribbon.center.partner-member');
     this.pxTeamButton = page.getByRole('link', { name: 'Px Team' });
+    this.popup = page.locator('#portal-messaging-modal');
+    this.closeButton = this.popup.locator('.dialog-close');
   }
 
   getPartnerLevelSegment(partnerLevelSegmentText) {
@@ -68,6 +70,18 @@ export default class GnavPersonalisationPage {
   async verifyPartnerCtasVisible(ctaLabels) {
     for (const label of ctaLabels) {
       await expect(this.page.getByRole('link', { name: label })).toBeVisible({ timeout: 30000 });
+    }
+  }
+
+  async closePopup() {
+    const isVisible = await this.popup
+      .waitFor({ state: 'visible', timeout: 30000 })
+      .then(() => true)
+      .catch(() => false);
+
+    if (isVisible) {
+      await this.closeButton.click();
+      await expect(this.popup).toBeHidden();
     }
   }
 
