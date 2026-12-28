@@ -217,9 +217,9 @@ test.describe('Validate banners block', () => {
     });
 
     await test.step('Verify banner after close and reload', async () => {
-      await expect(bannersPage.closeBannerButton('silver')).toBeVisible({ timeout: 30000 });
-      await bannersPage.closeBannerButton('silver').click();
-      await page.reload();
+      await bannersPage.closeBanner('silver');
+      await expect(bannersPage.uplevelBanner('silver')).toBeHidden({ timeout: 30000 });
+      await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(bannersPage.uplevelBanner('silver')).toBeVisible({ timeout: 30000 });
     });
   });

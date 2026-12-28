@@ -25,6 +25,7 @@ export default class MiloPopupPage {
     await this.signInPage.signInButton.waitFor({ state: 'visible', timeout: 30000 });
     await this.signInPage.signInButton.click();
     await this.signInPage.signIn(this.page, partnerLevel);
+    await this.page.waitForLoadState('domcontentloaded');
     await this.profileIconButton.waitFor({ state: 'visible', timeout: 30000 });
   }
 
