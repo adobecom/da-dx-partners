@@ -47,7 +47,8 @@ test.describe('Milo Popup', () => {
   });
 
   // @milo-popup-submitted-user
-  test(`${features[0].name},${features[0].tags}`, async () => {
+  test(`${features[0].name},${features[0].tags}`, async ({ browserName }) => {
+    test.skip(browserName === 'firefox', 'IMS re-login is flaky on Firefox in CI');
     const feature = features[0];
 
     await openAndSignIn(feature);
