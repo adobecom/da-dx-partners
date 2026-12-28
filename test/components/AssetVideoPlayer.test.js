@@ -1490,7 +1490,7 @@ describe('AssetVideoPlayer - custom video controls', () => {
       const selector = `asset-video-player .player-volume input[data-test-${engine}-thumb]`;
       const thumb = rules.find((rule) => rule.selectorText === selector);
       const hoveredThumb = rules.find((rule) => rule.selectorText === `${selector}[data-test-hover]`);
-      expect(thumb.style.background).to.equal('transparent');
+      expect(thumb.style.backgroundColor).to.equal('transparent');
       expect(hoveredThumb.style.borderColor).to.equal(hoverColor);
       slider.setAttribute(`data-test-${engine}-thumb`, '');
       expect(getComputedStyle(slider).backgroundColor).to.equal('rgba(0, 0, 0, 0)');

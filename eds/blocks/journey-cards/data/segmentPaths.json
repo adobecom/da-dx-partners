@@ -908,7 +908,7 @@
       "id": 37,
       "title": "Discover demos",
       "condition": "36",
-      "neverCompletes": true
+      "neverCompletes": false
     },
     {
       "id": 39,
@@ -1646,7 +1646,7 @@
       "id": 15,
       "title": "View and request sandboxes",
       "condition": null,
-      "neverCompletes": true
+      "neverCompletes": false
     },
     {
       "id": 20,

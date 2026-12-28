@@ -9,6 +9,7 @@ import {
   PROCESSED_MARKER,
   PERSONALIZATION_CONDITIONS,
   PROFILE_PERSONALIZATION_ACTIONS, LEVEL_CONDITION, NEGATION_PREFIX,
+  PAB_CONDITION_PREFIX,
 } from './personalizationConfigDX.js';
 import { PERSONALIZATION_HIDE } from './personalizationUtils.js';
 import { DX_PROGRAM_TYPE } from '../blocks/utils/dxConstants.js';
@@ -157,11 +158,14 @@ function getBaseConditionName(condition) {
 }
 
 function shouldHide(conditions, conditionsConfig = PERSONALIZATION_CONDITIONS) {
-  // eslint-disable-next-line max-len
-  const partnerLevelConditions = conditions.filter((condition) => condition.startsWith(LEVEL_CONDITION));
+  const partnerLevelConditions = conditions
+    .filter((condition) => condition.startsWith(LEVEL_CONDITION));
+  const pabConditions = conditions
+    .filter((condition) => condition.toLowerCase().startsWith(PAB_CONDITION_PREFIX));
 
   const otherConditions = conditions.filter((condition) => {
     if (condition.startsWith(LEVEL_CONDITION)) return false;
+    if (condition.toLowerCase().startsWith(PAB_CONDITION_PREFIX)) return false;
     const baseCondition = getBaseConditionName(condition);
     return Object.prototype.hasOwnProperty.call(conditionsConfig, baseCondition);
   });
@@ -172,13 +176,16 @@ function shouldHide(conditions, conditionsConfig = PERSONALIZATION_CONDITIONS) {
       return conditionsConfig[LEVEL_CONDITION]?.(level);
     });
 
+  const matchesPab = pabConditions.length === 0
+    || conditionsConfig['partner-pab']?.(pabConditions);
+
   const matchesOtherConditions = otherConditions.every((condition) => {
     const baseCondition = getBaseConditionName(condition);
     const value = conditionsConfig[baseCondition];
     return isNegatedCondition(condition) ? !value : value;
   });
 
-  return !(matchesPartnerLevel && matchesOtherConditions);
+  return !(matchesPartnerLevel && matchesPab && matchesOtherConditions);
 }
 
 // eslint-disable-next-line max-len

@@ -258,6 +258,7 @@ export default class AssetPreview extends LitElement {
       this.assetHasData = true;
     }
     this.aemPath = DOMPurify.sanitize(assetMetadata.aemPath);
+    this.akamaiPath = DOMPurify.sanitize(assetMetadata.akamaiPath);
   }
 
   getRealAssetUrl() {
@@ -475,7 +476,9 @@ export default class AssetPreview extends LitElement {
   }
 
   isInRestrictedFolder() {
-    return RESTRICTED_FOLDER_REGEX.test(this.aemPath || '');
+    // Netstorage assets expose akamaiPath instead of aemPath
+    return [this.aemPath, this.akamaiPath]
+      .some((path) => RESTRICTED_FOLDER_REGEX.test(path || ''));
   }
 
   // eslint-disable-next-line class-methods-use-this

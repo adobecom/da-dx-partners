@@ -8,6 +8,7 @@ import {
   partnerCookieContainsValue,
   isReturningUser, isAccountLocked, isBctqExpiring, isPartnerNewlyApproved,
   hasPartnerAccountStateCalendly, isAdobeAccount, matchesAccountNameMapping,
+  matchesPabConditions,
 } from './utils.js';
 import {
   DX_ACCESS_TYPE,
@@ -38,6 +39,7 @@ export const LEVEL_CONDITION = 'partner-level';
 export const PERSONALIZATION_MARKER = 'partner-personalization';
 export const PROCESSED_MARKER = '-processed';
 export const NEGATION_PREFIX = 'partner-not-';
+export const PAB_CONDITION_PREFIX = 'partner-pab-';
 
 const ACCOUNT_NAME_CONDITIONS = Object.fromEntries(
   Object.keys(DX_ACCOUNT_NAME_MAPPING).map((key) => [
@@ -74,6 +76,7 @@ export const PERSONALIZATION_CONDITIONS = {
   'partner-newly-approved': isPartnerNewlyApproved(),
   'partner-account-state-calendly': hasPartnerAccountStateCalendly(),
   'partner-adobe-account': isAdobeAccount(),
+  'partner-pab': (pabConditions) => matchesPabConditions(pabConditions),
   ...ACCOUNT_NAME_CONDITIONS,
 };
 
