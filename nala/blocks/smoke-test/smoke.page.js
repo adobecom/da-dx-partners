@@ -60,6 +60,11 @@ export default class SmokeTest {
     this.assetRedirectCta = page.locator('a[href*="/digitalexperience/preview/restricted/1/program-guide.pdf.html"]').first();
     this.agreementPopup = page.locator('#partner-agreement-modal');
     this.pxTeamButton = page.getByRole('link', { name: 'Px Team' });
+    this.journeyBoard = page.locator('.journey-board:visible');
+    this.journeyTiles = this.journeyBoard.locator('.journey-card');
+    this.recommendedTile = this.journeyBoard.locator('.journey-card.recommended').first();
+    this.recommendedTileLabel = this.recommendedTile.locator('.foreground p.detail-m');
+    this.recommendedTileCta = this.recommendedTile.locator('a.open-task-link').first();
   }
 
   async smokeSignIn(page, baseURL, partnerLevel) {
@@ -150,5 +155,9 @@ export default class SmokeTest {
 
   getCardByTitle(title) {
     return this.page.locator('.search-card').filter({ hasText: title }).first();
+  }
+
+  getJourneyTab(name) {
+    return this.page.getByRole('button', { name, exact: true });
   }
 }
