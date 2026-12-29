@@ -300,5 +300,18 @@ export default {
       tags: '@dme-smoke-test',
       data: { expectedURL: '/dc-info' },
     },
+    {
+      tcid: '30',
+      name: '@smoke-test-homepage-tiles',
+      path: '/digitalexperience/',
+      tags: '@da-dx-smoke-test @regression @circleCi',
+      data: {
+        partnerLevel: 'dxp-platinum:',
+        todoTab: 'To do',
+        completedTab: 'Completed',
+        suggestedLabel: 'Suggested next',
+        ctaText: 'Open',
+      },
+    },
   ],
 };

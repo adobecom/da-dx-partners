@@ -736,4 +736,43 @@ test.describe('Validate Partner Directory pages', () => {
       expect(page.url()).not.toContain(path);
     });
   });
+  test(`${features[29].name},${features[29].tags}`, async ({ page, baseURL, context }) => {
+    const { data, path } = features[29];
+
+    await test.step('Go to home page and log in as Platinum user', async () => {
+      await page.goto(`${baseURL}${path}`);
+      await page.waitForLoadState('domcontentloaded');
+      await smokeTest.signInButton.waitFor({ state: 'visible', timeout: 30000 });
+      await smokeTest.signInButton.click();
+      await smokeTest.smokeSignIn(page, baseURL, data.partnerLevel);
+      await smokeTest.profileIconButton.waitFor({ state: 'visible', timeout: 30000 });
+    });
+
+    await test.step('Verify journey tiles load and tabs are visible', async () => {
+      await expect(smokeTest.journeyTiles.first()).toBeVisible({ timeout: 30000 });
+      await expect(smokeTest.getJourneyTab(data.todoTab)).toBeVisible();
+      await expect(smokeTest.getJourneyTab(data.completedTab)).toBeVisible();
+    });
+
+    await test.step('Verify first uncompleted tile has suggested-next treatment and Open CTA', async () => {
+      await expect(smokeTest.recommendedTile).toBeVisible();
+      await expect(smokeTest.recommendedTileLabel).toHaveText(new RegExp(data.suggestedLabel, 'i'));
+      await expect(smokeTest.recommendedTileCta).toBeVisible();
+      await expect(smokeTest.recommendedTileCta).toHaveText(data.ctaText);
+      await expect(smokeTest.recommendedTileCta).toHaveAttribute('href', /.+/);
+    });
+
+    await test.step('Click Open and verify destination loads in a new tab', async () => {
+      const href = await smokeTest.recommendedTileCta.getAttribute('href');
+
+      const [newTab] = await Promise.all([
+        context.waitForEvent('page'),
+        smokeTest.recommendedTileCta.click(),
+      ]);
+
+      await newTab.waitForLoadState('domcontentloaded');
+      await expect(newTab).toHaveURL(new RegExp(new URL(href, baseURL).pathname), { timeout: 30000 });
+      await newTab.close();
+    });
+  });
 });
