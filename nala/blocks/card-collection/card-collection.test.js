@@ -229,12 +229,14 @@ test.describe('Validate card collection block', () => {
     await test.step('Search and Filter Collection', async () => {
       await cardCollectionPage.productFilter.click();
       await cardCollectionPage.filterCheckbox(data.btnRoleXd, data.checkBoxXdFilter).click();
+      await page.waitForLoadState('domcontentloaded');
       await cardCollectionPage.expectResultsNumber(data.numberOfFilteredCards);
       await cardCollectionPage.filterCheckbox(data.buttonRole, data.topicFilter).click();
       await cardCollectionPage.filterCheckbox(data.btnRoleWorkFromAnywhere, data.workFromAnywhereFilter).click();
+      await page.waitForLoadState('domcontentloaded');
       await cardCollectionPage.expectResultsNumber(data.topicWorkFromAnywhere);
       await cardCollectionPage.filterCheckbox(data.btnRoleWorkFromAnywhere, data.workFromAnywhereFilter).click();
-      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.reload();
       await cardCollectionPage.expectResultsNumber(data.numberOfFilteredCards);
     });
   });

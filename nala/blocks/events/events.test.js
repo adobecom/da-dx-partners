@@ -43,15 +43,15 @@ test.describe('Validate events block', () => {
     });
     await test.step('Verify filters', async () => {
       const results = await eventsPage.getResultsNumber();
-      await eventsPage.productFilter.click();
-      await eventsPage.getFirstFilterCheckbox().click();
-      const resultsAfterProductFilter = await eventsPage.getResultsNumber();
-      await expect(resultsAfterProductFilter).toBeLessThan(results);
-
       await eventsPage.filterRegion.click();
       await eventsPage.getFirstFilterCheckbox().click();
       const resultsAfterRegion = await eventsPage.getResultsNumber();
-      await expect(resultsAfterRegion).toBeLessThanOrEqual(resultsAfterProductFilter);
+      await expect(resultsAfterRegion).toBeLessThan(results);
+
+      await eventsPage.sessionFormatFilter.click();
+      await eventsPage.onlineFormat.click();
+      const resultsAfterSessionFormattFilter = await eventsPage.getResultsNumber();
+      await expect(resultsAfterRegion).toBeLessThanOrEqual(resultsAfterSessionFormattFilter);
     });
   });
   // @events-access-platinum-event and @events-access-gold-event

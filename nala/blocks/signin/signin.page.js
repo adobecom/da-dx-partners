@@ -15,6 +15,7 @@ export default class SignInPage {
     this.globalFooter = page.getByRole('contentinfo');
     this.IMSEmailPage = page.locator('form#EmailForm');
     this.emailField = page.locator('#EmailPage-EmailField');
+    this.emailFieldLabel = page.getByText('Email address or mobile phone number', { exact: true });
     this.emailPageContinueButton = page.locator('//button[@data-id="EmailPage-ContinueButton"]');
     this.IMSPasswordPage = page.locator('form#PasswordForm');
     this.passwordField = page.locator('#PasswordPage-PasswordField');
@@ -31,6 +32,7 @@ export default class SignInPage {
   async signIn(page, partnerLevel) {
     const email = process.env.IMS_EMAIL.split(partnerLevel)[1].split(';')[0];
     await page.waitForLoadState('domcontentloaded');
+    await this.emailFieldLabel.waitFor({ state: 'visible', timeout: 30000 });
     await this.emailField.fill(email);
     await this.emailPageContinueButton.click();
     await this.passwordField.fill(process.env.IMS_PASS);

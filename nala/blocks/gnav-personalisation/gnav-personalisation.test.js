@@ -218,6 +218,7 @@ test.describe('Gnav Personalisation', () => {
       await expect(gnavPersonalisationPage.getSegments(data.accsesTypeBuillingSegment)).toBeVisible();
     });
     await test.step('Verify segments present on Gnav', async () => {
+      await gnavPersonalisationPage.closePopup();
       await gnavPersonalisationPage.personalisationButton.click();
       await expect(gnavPersonalisationPage.gnavDropdown).toBeVisible();
       await expect(gnavPersonalisationPage.getSegmentsGnav(data.gnavSegmentAdmin)).toBeVisible();
@@ -254,6 +255,7 @@ test.describe('Gnav Personalisation', () => {
       await expect(gnavPersonalisationPage.getSegments(data.lockedComplianceNotCompletedSegment)).toBeVisible();
     });
     await test.step('Verify segments present on Gnav', async () => {
+      await gnavPersonalisationPage.closePopup();
       await gnavPersonalisationPage.personalisationButton.click();
       await expect(gnavPersonalisationPage.gnavDropdown).toBeVisible();
       await expect(gnavPersonalisationPage.getSegmentsGnav(data.gnavSegmentLevel)).toBeVisible();
