@@ -48,4 +48,10 @@ export default class BannersPage {
       `Displayed ${rawDays} days, expected ${expectedDays} (±1)`,
     ).toBeLessThanOrEqual(1);
   }
+
+  async closeBanner(level) {
+    const closeButton = this.closeBannerButton(level);
+    await closeButton.waitFor({ state: 'visible', timeout: 30000 });
+    closeButton.dispatchEvent('click');
+  }
 }

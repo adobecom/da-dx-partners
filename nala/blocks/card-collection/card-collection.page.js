@@ -78,10 +78,10 @@ export default class CardCollectionPage {
   }
 
   async expectResultsNumber(expectedValue) {
-    const results = await this.cardsResults.textContent();
-    const firstResultAfterFilter = parseInt(results.match(/\d+/)[0], 10);
-    await expect(firstResultAfterFilter)
-      .toBe(expectedValue);
+    await expect.poll(async () => {
+      const results = await this.cardsResults.textContent();
+      return parseInt(results?.match(/\d+/)?.[0], 10);
+    }, { timeout: 30000 }).toBe(expectedValue);
   }
 
   async selectDateSort(value) {

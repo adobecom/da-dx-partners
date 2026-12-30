@@ -4,7 +4,8 @@ export default class EventsPage {
   constructor(page) {
     this.page = page;
     this.cardsResults = page.locator('.partner-cards-cards-results strong');
-    this.productFilter = page.getByLabel('Products');
+    this.sessionFormatFilter = page.getByLabel('Session Format');
+    this.onlineFormat = page.getByRole('checkbox', { name: 'Online' });
     this.filterRegion = page.getByRole('button', { name: 'Region' });
     this.japanRegion = page.getByRole('checkbox', { name: 'Japan' });
     this.partnerCradCollection = page.locator('.partner-cards-collection ');

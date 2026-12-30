@@ -23,6 +23,7 @@ export default class SmokeTest {
     this.findAPartnerButton = page.getByRole('link', { name: 'Find a partner' });
     this.profileIconButton = page.locator('.feds-profile-button');
     this.emailField = page.locator('#EmailPage-EmailField');
+    this.emailFieldLabel = page.getByText('Email address or mobile phone number', { exact: true });
     this.emailPageContinueButton = page.locator('//button[@data-id="EmailPage-ContinueButton"]');
     this.passwordField = page.locator('#PasswordPage-PasswordField');
     this.passwordPageContinueButton = page.locator('//button[@data-id="PasswordPage-ContinueButton"]');
@@ -69,6 +70,7 @@ export default class SmokeTest {
     const emailEntry = emailPart.find((pair) => pair.startsWith(partnerLevel));
     const email = emailEntry ? emailEntry.split(':')[1] : null;
     await page.waitForLoadState('domcontentloaded');
+    await this.emailFieldLabel.waitFor({ state: 'visible', timeout: 30000 });
     await this.emailField.fill(email);
     await this.emailPageContinueButton.click();
     await this.passwordField.fill(process.env.IMS_PASS);
