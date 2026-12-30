@@ -298,6 +298,12 @@
   line-height: var(--type-body-s-lh);
 }
 
+.journey-card .heading-m,
+.journey-board-status .heading-m {
+  font-size: var(--type-heading-m-size);
+  line-height: var(--type-heading-m-lh);
+}
+
 .journey-card .heading-l,
 .journey-board-status .heading-l {
   font-size: var(--type-heading-l-size);

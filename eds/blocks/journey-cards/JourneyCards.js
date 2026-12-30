@@ -159,7 +159,7 @@ export default class JourneyCards extends LitElement {
       return this.blockData?.localizedText['{{undo}}'];
     }
     if (tab === 0 && action === 'complete') {
-      return this.blockData?.localizedText['{{mark-complete}}'];
+      return this.blockData?.localizedText['{{mark-as-seen}}'];
     }
     if (tab === 0 && action === 'open') {
       return this.blockData?.localizedText['{{open}}'];
@@ -238,7 +238,7 @@ export default class JourneyCards extends LitElement {
               width="18"
               height="18"
             /> ${this.blockData.localizedText['{{completed}}']}</p>` : ''}
-            <h3 class="heading-l">${card.title}</h3>
+            <h3 class="heading-m">${card.title}</h3>
             <p class="body-s">${card.description}</p>
           </div>
         </div>

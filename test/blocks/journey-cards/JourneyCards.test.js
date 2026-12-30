@@ -23,7 +23,7 @@ const localizedText = {
   '{{completed}}': 'Completed',
   '{{suggested-next}}': 'Suggested next',
   '{{open}}': 'Open',
-  '{{mark-complete}}': 'Mark complete',
+  '{{mark-as-seen}}': 'Mark as seen',
   '{{mark-seen}}': 'Mark seen',
   '{{undo}}': 'Undo',
   '{{revisit-task}}': 'Revisit task',
@@ -93,7 +93,7 @@ describe('JourneyCards', () => {
     expect(el.querySelector('.journey-board-status')).to.equal(null);
     expect(el.querySelector('.journey-tabs')).to.exist;
     expect(el.querySelector('.journey-board')).to.exist;
-    expect(el.querySelector('.heading-l').textContent).to.equal('Cached card');
+    expect(el.querySelector('.journey-card .heading-m').textContent).to.equal('Cached card');
     expect(el.querySelector('.journey-card-toggle')).to.exist;
     expect(el.querySelector('.open-task-link')).to.exist;
     expect(actionHandler.called).to.be.false;
@@ -105,7 +105,7 @@ describe('JourneyCards', () => {
     expect(el.querySelector('.journey-loader')).to.equal(null);
     expect(el.querySelector('.journey-board-status')).to.equal(null);
     expect(el.querySelector('.journey-card').classList.contains('recommended')).to.be.true;
-    expect(el.querySelector('.heading-l').textContent).to.equal('Cached card');
+    expect(el.querySelector('.journey-card .heading-m').textContent).to.equal('Cached card');
     expect(el.querySelector('.journey-card')).to.equal(cardElement);
     expect(el.toDoCards).to.equal(originalCards);
     expect(el.completedCards).to.equal(originalCompletedCards);
@@ -180,7 +180,7 @@ describe('JourneyCards', () => {
     await pendingRefresh;
     await el.updateComplete;
     expect(el.calculateCardData.called).to.be.false;
-    expect(el.querySelector('.heading-l').textContent).to.equal('Original card');
+    expect(el.querySelector('.journey-card .heading-m').textContent).to.equal('Original card');
     expect(el.querySelector('.journey-board-status')).to.equal(null);
     expect(el.loading).to.be.false;
   });
@@ -203,7 +203,7 @@ describe('JourneyCards', () => {
 
     const card = el.querySelector('.journey-card');
     expect(card).to.exist;
-    expect(card.querySelector('.heading-l').textContent).to.equal('Title');
+    expect(card.querySelector('.heading-m').textContent).to.equal('Title');
     expect(card.querySelector('p.body-s').textContent).to.equal('Description');
 
     const link = card.querySelector('.open-task-link');
@@ -248,7 +248,7 @@ describe('JourneyCards', () => {
     await el.updateComplete;
 
     const toggle = el.querySelector('.journey-card-toggle');
-    expect(toggle.textContent.trim()).to.contain('Mark complete');
+    expect(toggle.textContent.trim()).to.contain('Mark as seen');
 
     toggle.click();
     await flushMicrotasks();
@@ -415,7 +415,7 @@ describe('JourneyCards', () => {
     await el.refreshPromise;
     await el.updateComplete;
     expect(el.querySelector('.journey-board-status')).to.equal(null);
-    expect(el.querySelector('.heading-l').textContent).to.equal('Cached card');
+    expect(el.querySelector('.journey-card .heading-m').textContent).to.equal('Cached card');
     expect(el.calculateCardData.called).to.be.false;
     expect(actionHandler.calledOnce).to.be.true;
   });
@@ -478,7 +478,7 @@ describe('JourneyCards', () => {
     resolveQueuedAction(true);
     await el.refreshPromise;
     await el.updateComplete;
-    expect([...el.querySelectorAll('.heading-l')].map((heading) => heading.textContent))
+    expect([...el.querySelectorAll('.journey-card .heading-m')].map((heading) => heading.textContent))
       .to.deep.equal(['First card', 'Second card']);
     expect(el.cardStates.get(1).disabled).to.be.false;
     expect(el.cardStates.get(2).disabled).to.be.false;
@@ -522,7 +522,7 @@ describe('JourneyCards', () => {
       await el.updateComplete;
 
       expect(el.tab).to.equal(0);
-      expect(el.querySelector('.heading-l').textContent).to.equal('To do card');
+      expect(el.querySelector('.journey-card .heading-m').textContent).to.equal('To do card');
     });
   });
 
@@ -540,7 +540,7 @@ describe('JourneyCards', () => {
     completedTabBtn.click();
     await el.updateComplete;
     expect(el.tab).to.equal(1);
-    expect(el.querySelector('.heading-l').textContent).to.equal('Completed card');
+    expect(el.querySelector('.journey-card .heading-m').textContent).to.equal('Completed card');
   });
 
   it('preserves the completed tab and its original cards when refreshing', async () => {
@@ -561,7 +561,7 @@ describe('JourneyCards', () => {
 
     expect(el.tab).to.equal(1);
     expect(el.querySelectorAll('.journey-board-tab-btn')[1].disabled).to.be.false;
-    expect(el.querySelector('.heading-l').textContent).to.equal('Completed card');
+    expect(el.querySelector('.journey-card .heading-m').textContent).to.equal('Completed card');
     expect(el.completedCards.map((card) => card.id)).to.deep.equal([2]);
     expect(el.calculateCardData.called).to.be.false;
   });
@@ -584,7 +584,7 @@ describe('JourneyCards', () => {
 
     expect(el.tab).to.equal(1);
     const card = el.querySelector('.journey-card');
-    expect(card.querySelector('.heading-l').textContent).to.equal('Completed card');
+    expect(card.querySelector('.heading-m').textContent).to.equal('Completed card');
     expect(card.querySelector('.journey-card-toggle')).to.equal(null);
   });
 
@@ -605,7 +605,7 @@ describe('JourneyCards', () => {
 
     const cards = el.querySelectorAll('.journey-card');
     expect(cards.length).to.equal(1);
-    expect(cards[0].querySelector('.heading-l').textContent).to.equal('Completed card');
+    expect(cards[0].querySelector('.heading-m').textContent).to.equal('Completed card');
   });
 
   describe('completed-card analytics', () => {
@@ -641,7 +641,7 @@ describe('JourneyCards', () => {
       expect(actionHandler.calledOnceWithExactly(35, 'complete')).to.be.true;
       toggles.forEach((toggle) => {
         expect(toggle.disabled).to.be.true;
-        expect(toggle.textContent).to.contain('Mark complete');
+        expect(toggle.textContent).to.contain('Mark as seen');
       });
       toggles[1].click();
       expect(actionHandler.calledOnce).to.be.true;
@@ -672,7 +672,7 @@ describe('JourneyCards', () => {
       resolvers[2](true);
       await el.actionQueue;
       expect(toggles[0].disabled).to.be.false;
-      expect(toggles[0].textContent).to.contain('Mark complete');
+      expect(toggles[0].textContent).to.contain('Mark as seen');
       expect(actionHandler.callCount).to.equal(3);
       assertCount(1);
     });
@@ -780,10 +780,10 @@ describe('JourneyCards', () => {
       expect(el.calculateCardData.called).to.be.false;
       expect(el.isConnected).to.be.true;
       const toggles = el.querySelectorAll('.journey-card-toggle');
-      expect([...el.querySelectorAll('.heading-l')].map((heading) => heading.textContent))
+      expect([...el.querySelectorAll('.journey-card .heading-m')].map((heading) => heading.textContent))
         .to.deep.equal(['First card', 'Second card', 'Evergreen card']);
       expect(toggles[0].textContent).to.contain('Undo');
-      expect(toggles[1].textContent).to.contain('Mark complete');
+      expect(toggles[1].textContent).to.contain('Mark as seen');
       expect(toggles[2].textContent).to.contain('Undo');
       toggles.forEach((toggle) => {
         expect(toggle.disabled).to.be.false;
@@ -944,7 +944,7 @@ describe('JourneyCards', () => {
         expect(JSON.parse(fetchStub.firstCall.args[1].body).action).to.equal('cardCompleted');
         expect(JSON.parse(fetchStub.secondCall.args[1].body).action).to.equal('refreshPartnerUserState');
         expect(el.querySelector('.journey-board-refresh')).to.equal(null);
-        expect(el.querySelector('.heading-l').textContent).to.equal('Current card');
+        expect(el.querySelector('.journey-card .heading-m').textContent).to.equal('Current card');
         expect(el.cardStates.get(7).disabled).to.be.false;
         expect(el.calculateCardData.called).to.be.false;
       });
